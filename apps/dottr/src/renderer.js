@@ -2,7 +2,7 @@
 // `target` is a p5.Graphics at pixelDensity(1); `source` is a p5.Image or p5.Graphics at density 1
 // (phase 3 video frames get normalised into one at the boundary rather than changing this signature).
 
-import { computeGrid } from './grid.js'
+import { computeGrid, outputSize } from './grid.js'
 import { sampleCell } from './sampler.js'
 
 // p5's CENTER constant; a plain string so this module needs no p5 instance.
@@ -11,20 +11,22 @@ const CENTER = 'center'
 export function renderDots (target, source, settings) {
   if (!target || !source) return null
 
-  const { cellsAcross, inset, outset, margin, circle, square, mode, background } = settings
+  const { cellsAcross, inset, outset, margin, circle, square, mode, background, outputWidth } = settings
 
   source.loadPixels()
   const { pixels, width: imageWidth, height: imageHeight } = source
 
   const grid = computeGrid({ imageWidth, imageHeight, cellsAcross, outset, margin })
 
-  if (target.width !== grid.canvasWidth || target.height !== grid.canvasHeight) {
-    target.resizeCanvas(grid.canvasWidth, grid.canvasHeight)
+  // Sampling stays in source space; drawing is scaled up (or down) to the output size.
+  const { scale, width, height } = outputSize({ ...grid, outputWidth })
+  if (target.width !== width || target.height !== height) {
+    target.resizeCanvas(width, height)
   }
 
   target.background(background)
 
-  const dotSize = Math.max(1, grid.cellSize * (1 - inset / 100))
+  const dotSize = Math.max(1, grid.cellSize * scale * (1 - inset / 100))
 
   target.push()
   target.noStroke()
@@ -32,8 +34,10 @@ export function renderDots (target, source, settings) {
   for (const cell of grid.cells) {
     const [r, g, b] = sampleCell(pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, mode)
     target.fill(r, g, b)
-    if (square) target.square(cell.cx, cell.cy, dotSize)
-    if (circle) target.circle(cell.cx, cell.cy, dotSize)
+    const x = cell.cx * scale
+    const y = cell.cy * scale
+    if (square) target.square(x, y, dotSize)
+    if (circle) target.circle(x, y, dotSize)
   }
   target.pop()
 

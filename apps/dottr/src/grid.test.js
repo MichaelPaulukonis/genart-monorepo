@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeGrid } from './grid.js'
+import { computeGrid, outputSize } from './grid.js'
 
 const base = { imageWidth: 100, imageHeight: 60, cellsAcross: 10, outset: 0, margin: 0 }
 
@@ -120,5 +120,33 @@ describe('computeGrid', () => {
       expect(g.cols).toBe(100)
       expect(g.rows).toBe(60)
     })
+  })
+})
+
+describe('outputSize', () => {
+  it('scales the canvas so its width equals outputWidth', () => {
+    expect(outputSize({ canvasWidth: 606, canvasHeight: 900, outputWidth: 2000 }))
+      .toEqual({ scale: 2000 / 606, width: 2000, height: Math.round(900 * 2000 / 606) })
+  })
+
+  it('preserves aspect ratio to within rounding', () => {
+    const { width, height } = outputSize({ canvasWidth: 154, canvasHeight: 98, outputWidth: 3000 })
+    expect(Math.abs(width / height - 154 / 98)).toBeLessThan(1 / height)
+  })
+
+  it('allows downscaling when outputWidth is smaller than the canvas', () => {
+    expect(outputSize({ canvasWidth: 1000, canvasHeight: 500, outputWidth: 500 }))
+      .toEqual({ scale: 0.5, width: 500, height: 250 })
+  })
+
+  it('is identity when outputWidth is missing (falls back to canvas size)', () => {
+    expect(outputSize({ canvasWidth: 80, canvasHeight: 40 }))
+      .toEqual({ scale: 1, width: 80, height: 40 })
+  })
+
+  it('never returns a dimension below 1px', () => {
+    const { width, height } = outputSize({ canvasWidth: 1000, canvasHeight: 1, outputWidth: 10 })
+    expect(width).toBe(10)
+    expect(height).toBe(1)
   })
 })

@@ -35,3 +35,16 @@ export function computeGrid ({ imageWidth, imageHeight, cellsAcross, outset, mar
     cells
   }
 }
+
+// Output (buffer) size for a grid canvas: width becomes `outputWidth`, height keeps the aspect.
+// The grid itself stays in source pixels; the renderer multiplies every position and size by `scale`,
+// so the look is identical at any output size. Downscaling (outputWidth < canvasWidth) is allowed -
+// nothing breaks, it's just a smaller save. Missing outputWidth = scale 1 (buffer matches the grid).
+export function outputSize ({ canvasWidth, canvasHeight, outputWidth = canvasWidth }) {
+  const scale = outputWidth / canvasWidth
+  return {
+    scale,
+    width: Math.max(1, Math.round(canvasWidth * scale)),
+    height: Math.max(1, Math.round(canvasHeight * scale))
+  }
+}

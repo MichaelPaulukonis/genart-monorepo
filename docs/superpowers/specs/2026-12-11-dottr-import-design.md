@@ -37,6 +37,7 @@ MVP decisions must not block phase 3: the renderer takes any image-like source, 
 
 | Setting | Default | Range |
 | --- | --- | --- |
+| `outputWidth` (px) | 2000 | 500-6000, step 100 (saved/buffer width; height follows aspect) |
 | `cellsAcross` | 40 | 2-200, step 1 |
 | `inset` (%) | 0 | 0-99, step 1 |
 | `outset` (px) | 4 | 0-100, step 1 |
@@ -45,6 +46,8 @@ MVP decisions must not block phase 3: the renderer takes any image-like source, 
 | `square` | false | - |
 | `mode` | `average` | `centre` / `brightest` / `average` |
 | `background` | `#000` | `#000` / `#fff` |
+
+`outset`/`margin` are in source pixels, not output pixels, so the look is identical at any `outputWidth` - only bigger. The 6000 cap keeps a portrait source around 6000x8900 (~53 MP, ~210 MB RGBA), under browser canvas limits; measured on the default image, render time is driven by cell count, not output size (bead genart-monorepo-aeo).
 
 (The old sketch effectively booted with squares on because of an object-spread ordering bug; dottr is about dots, so circles default on.)
 
@@ -72,9 +75,9 @@ Buffer created with `p.createGraphics` directly in dottr. The shared `createOffs
 
 | File | Kind | Responsibility |
 | --- | --- | --- |
-| `src/grid.js` | pure | `computeGrid({ imageWidth, imageHeight, cellsAcross, outset, margin })` returns `{ cellSize, cols, rows, canvasWidth, canvasHeight, cells: [{ col, row, srcX, srcY, cx, cy }] }`. Math below. |
+| `src/grid.js` | pure | `computeGrid({ imageWidth, imageHeight, cellsAcross, outset, margin })` returns `{ cellSize, cols, rows, canvasWidth, canvasHeight, cells: [{ col, row, srcX, srcY, cx, cy }] }`. `outputSize({ canvasWidth, canvasHeight, outputWidth })` returns `{ scale, width, height }` for the buffer. Math below. |
 | `src/sampler.js` | pure | `sampleCell(pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode)` returns `[r, g, b]`. Reads the flat RGBA array directly; no p5 `color()` objects, no `dist()`. Rules below. |
-| `src/renderer.js` | p5 | `renderDots(target, source, settings)`: `target` is the off-screen `p5.Graphics` buffer. `source.loadPixels()`, compute grid, `target.resizeCanvas` if size changed, fill background, then inside `push()`/`pop()` set `noStroke()` and `rectMode(CENTER)` and draw one `circle`/`square` per cell at `(cx, cy)` with sampled colour. `source` is a `p5.Image` or `p5.Graphics` at pixel density 1. Phase 3 normalises video frames into a density-1 `p5.Graphics` at the boundary rather than changing this signature. |
+| `src/renderer.js` | p5 | `renderDots(target, source, settings)`: `target` is the off-screen `p5.Graphics` buffer. `source.loadPixels()`, compute grid, compute `outputSize`, `target.resizeCanvas` if size changed, fill background, then inside `push()`/`pop()` set `noStroke()` and `rectMode(CENTER)` and draw one `circle`/`square` per cell at `(cx*scale, cy*scale)` with sampled colour. `source` is a `p5.Image` or `p5.Graphics` at pixel density 1. Phase 3 normalises video frames into a density-1 `p5.Graphics` at the boundary rather than changing this signature. |
 | `src/sketch.js` | p5 | Instance-mode sketch: `CONFIG` defaults, state, image loading (default + drop), Tweakpane panel, key handling, save. |
 
 **Grid math** (`grid.js`):
@@ -86,6 +89,8 @@ Buffer created with `p.createGraphics` directly in dottr. The shared `createOffs
 - `srcX = col*cellSize`, `srcY = row*cellSize`
 - `cx = margin + outset + col*(cellSize + outset) + cellSize/2`, `cy` likewise with `row`
 
+**Buffer sizing** (`outputSize`): the grid stays in source pixels (sampling never changes); drawing is scaled. `scale = outputWidth / canvasWidth`, buffer = `round(canvasWidth*scale) x round(canvasHeight*scale)` (each at least 1). Downscaling (`outputWidth < canvasWidth`) is allowed - nothing breaks, it's just a smaller save. Missing `outputWidth` means `scale = 1`.
+
 **Sampler rules** (`sampler.js`), with `r = cellSize/2` and the cell centre at `(srcX + r, srcY + r)`:
 
 - `centre`: the pixel at the cell centre (floored, clamped to bounds). The old sketch sampled the cell's top-left corner; centre is a deliberate change.
@@ -93,7 +98,7 @@ Buffer created with `p.createGraphics` directly in dottr. The shared `createOffs
 - `brightest`: the pixel with max Rec.601 luma (`0.299r + 0.587g + 0.114b`) inside the inscribed circle, starting from `-1` so all-black cells still return black. Deliberate change from p5 `brightness()` (HSB max-channel).
 - If no pixel falls inside the circle (e.g. `cellSize === 1`), fall back to `centre`. Out-of-bounds pixels are skipped.
 
-Dot size: `dotSize = max(1, cellSize * (1 - inset/100))`. Dots are unstroked - the old sketch's `strokeWeight(3)` added 3px to every dot.
+Dot size: `dotSize = max(1, cellSize * scale * (1 - inset/100))` - the 1px floor is in output pixels. Dots are unstroked - the old sketch's `strokeWeight(3)` added 3px to every dot.
 
 ### Data flow
 

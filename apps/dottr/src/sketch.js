@@ -10,8 +10,15 @@ const DEFAULT_IMAGE = 'ciltone.jpeg'
 // Spec: slider-triggered redraws debounced ~100ms.
 const RERENDER_DEBOUNCE_MS = 100
 
+// Output (saved) width bounds. Height follows the image aspect, so a portrait source at the max
+// is ~6000x8900 (~53 MP, ~210 MB RGBA) - big enough for print, small enough to stay under browser
+// canvas limits and keep re-renders tolerable.
+const OUTPUT_WIDTH_MIN = 500
+const OUTPUT_WIDTH_MAX = 6000
+
 // Spec defaults (docs/superpowers/specs/2026-12-11-dottr-import-design.md).
 const CONFIG = {
+  outputWidth: 2000,
   cellsAcross: 40,
   inset: 0,
   outset: 4,
@@ -59,6 +66,7 @@ const sketch = (p) => {
     pane.addBinding(s, 'inset', { label: 'inset %', min: 0, max: 99, step: 1 })
     pane.addBinding(s, 'outset', { label: 'outset px', min: 0, max: 100, step: 1 })
     pane.addBinding(s, 'margin', { label: 'margin px', min: 0, max: 200, step: 1 })
+    pane.addBinding(s, 'outputWidth', { label: 'output width px', min: OUTPUT_WIDTH_MIN, max: OUTPUT_WIDTH_MAX, step: 100 })
 
     const shapes = pane.addFolder({ title: 'shapes' })
     shapes.addBinding(s, 'circle')
