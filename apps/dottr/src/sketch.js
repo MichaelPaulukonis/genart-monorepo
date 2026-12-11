@@ -1,0 +1,182 @@
+import p5 from 'p5'
+import { Pane } from 'tweakpane'
+import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
+import { renderDots } from './renderer.js'
+import { applyKey, hasModifier, imageBaseName, debounce, MODES, BACKGROUNDS, KEY_HELP } from './controls.js'
+
+// Relative URL so it resolves under any deploy base path.
+const DEFAULT_IMAGE = 'ciltone.jpeg'
+
+// Spec: slider-triggered redraws debounced ~100ms.
+const RERENDER_DEBOUNCE_MS = 100
+
+// Output (saved) width bounds. Height follows the image aspect, so a portrait source at the max
+// is ~6000x8900 (~53 MP, ~210 MB RGBA) - big enough for print, small enough to stay under browser
+// canvas limits and keep re-renders tolerable.
+const OUTPUT_WIDTH_MIN = 500
+const OUTPUT_WIDTH_MAX = 6000
+
+// Spec defaults (docs/superpowers/specs/2026-12-11-dottr-import-design.md).
+const CONFIG = {
+  outputWidth: 2000,
+  cellsAcross: 40,
+  inset: 0,
+  outset: 4,
+  margin: 0,
+  circle: true,
+  square: false,
+  mode: 'average',
+  background: '#000'
+}
+
+// Namer per image: `dottr.<imageName>.<datestring()>-NNNNNN` so dropped images get their own names
+// and a reload (new datestring) never overwrites earlier saves.
+const namerFor = (imageName) => createFilenamer(`dottr.${imageName}.${datestring()}`)
+
+const sketch = (p) => {
+  const state = {
+    image: null,
+    buffer: null,
+    settings: { ...CONFIG },
+    namer: namerFor(imageBaseName(DEFAULT_IMAGE))
+  }
+
+  // Display canvas: buffer aspect, fitted to the window. Keeps default pixel density so it's sharp on Retina.
+  const fitDisplay = () => {
+    const { width: bw, height: bh } = state.buffer
+    const scale = Math.min(p.windowWidth / bw, p.windowHeight / bh)
+    const w = Math.max(1, Math.floor(bw * scale))
+    const h = Math.max(1, Math.floor(bh * scale))
+    if (w !== p.width || h !== p.height) p.resizeCanvas(w, h, true)
+  }
+
+  // Re-render the dots into the buffer. Call after any image or settings change - never per frame.
+  const rerender = () => {
+    if (!state.image) return
+    renderDots(state.buffer, state.image, state.settings)
+    fitDisplay()
+    p.redraw()
+  }
+  const scheduleRerender = debounce(rerender, RERENDER_DEBOUNCE_MS)
+
+  const buildPane = () => {
+    const pane = new Pane({ title: 'dottr' })
+    const s = state.settings
+    pane.addBinding(s, 'cellsAcross', { label: 'cells across', min: 2, max: 200, step: 1 })
+    pane.addBinding(s, 'inset', { label: 'inset %', min: 0, max: 99, step: 1 })
+    pane.addBinding(s, 'outset', { label: 'outset px', min: 0, max: 100, step: 1 })
+    pane.addBinding(s, 'margin', { label: 'margin px', min: 0, max: 200, step: 1 })
+    pane.addBinding(s, 'outputWidth', { label: 'output width px', min: OUTPUT_WIDTH_MIN, max: OUTPUT_WIDTH_MAX, step: 100 })
+
+    const shapes = pane.addFolder({ title: 'shapes' })
+    shapes.addBinding(s, 'circle')
+    shapes.addBinding(s, 'square')
+
+    pane.addBinding(s, 'mode', { options: Object.fromEntries(MODES.map((m) => [m, m])) })
+    // view: 'text' stops Tweakpane auto-detecting '#000' as a colour picker (which also rewrites it to
+    // '#000000' and breaks the 'b' toggle); the string plugin then renders a list from `options`.
+    pane.addBinding(s, 'background', { view: 'text', options: BACKGROUNDS })
+
+    // One read-only row per key; label = key, value = what it does.
+    const help = pane.addFolder({ title: 'help', expanded: false })
+    for (const [key, desc] of KEY_HELP) {
+      help.addBinding({ v: desc }, 'v', { label: key, readonly: true, interval: 0 })
+    }
+    help.addBinding({ v: 'image anywhere' }, 'v', { label: 'drop', readonly: true, interval: 0 })
+
+    // Any binding change (slider drag, toggle, list, or pane.refresh after a key) -> one debounced render.
+    pane.on('change', scheduleRerender)
+    return pane
+  }
+
+  const save = () => {
+    if (!state.image) return
+    saveWithFallback(p, state.buffer, `${state.namer()}.png`)
+  }
+
+  const onKeyDown = (e) => {
+    if (hasModifier(e)) return
+    // Don't hijack typing in Tweakpane's number fields.
+    const tag = e.target && e.target.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    const result = applyKey(e.key, state.settings, CONFIG)
+    if (result === 'save') save()
+    else if (result === 'changed') {
+      state.pane.refresh()
+      scheduleRerender()
+    }
+  }
+
+  const loadDroppedFile = async (file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showErrorMessage(`Not an image: ${file.name}`)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    try {
+      // p5 2.x: loadImage returns a promise (no callback form needed)
+      state.image = await p.loadImage(url)
+      state.namer = namerFor(imageBaseName(file.name))
+      rerender()
+    } catch (err) {
+      console.error('dottr: dropped image failed to load', err)
+      showErrorMessage(`Could not load ${file.name}`)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+
+  // Window-level so a drop beside a scaled-down canvas doesn't navigate the tab away.
+  const installDrop = () => {
+    window.addEventListener('dragover', (e) => e.preventDefault())
+    window.addEventListener('drop', (e) => {
+      e.preventDefault()
+      loadDroppedFile(e.dataTransfer && e.dataTransfer.files[0])
+    })
+  }
+
+  p.setup = async () => {
+    p.createCanvas(p.windowWidth, p.windowHeight)
+    // Buffer at density 1: otherwise Retina doubles the backing store and saves come out 2x upscaled.
+    state.buffer = p.createGraphics(1, 1)
+    state.buffer.pixelDensity(1)
+    p.noLoop()
+
+    state.pane = buildPane()
+    window.addEventListener('keydown', onKeyDown)
+    installDrop()
+
+    try {
+      // p5 2.x: no preload; loadImage returns a promise
+      state.image = await p.loadImage(DEFAULT_IMAGE)
+    } catch (err) {
+      console.error('dottr: default image failed to load', err)
+      showErrorMessage('Default image failed to load - drop an image')
+    }
+    rerender()
+  }
+
+  p.draw = () => {
+    if (!state.image) {
+      p.background(0)
+      p.fill(200)
+      p.textAlign(p.CENTER, p.CENTER)
+      p.text('Drop an image', p.width / 2, p.height / 2)
+      return
+    }
+    p.clear()
+    p.image(state.buffer, 0, 0, p.width, p.height)
+  }
+
+  p.windowResized = () => {
+    if (state.image) fitDisplay()
+    else p.resizeCanvas(p.windowWidth, p.windowHeight, true)
+    p.redraw()
+  }
+
+  // Debug/test handle.
+  p.dottr = { CONFIG, state, rerender }
+}
+
+new p5(sketch) // eslint-disable-line no-new

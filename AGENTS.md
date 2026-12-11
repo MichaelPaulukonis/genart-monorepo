@@ -52,7 +52,8 @@ apps/                     dev port
   computational-collage/  5176
   dragline/               5177
   monochromifier/         5178
-  aggressive-text-waves/  5179   (new apps: 5180+)
+  aggressive-text-waves/  5179
+  dottr/                  5180   (new apps: 5181+)
 libs/   p5-utils, color-palettes, version-display, version-utils  (@genart/<name>)
 docs/   architecture/ guides/ plans/ deployment/ troubleshooting/
 tools/  scripts/
@@ -72,7 +73,7 @@ Each app: `src/`, `docs/`, `public/`, `project.json` (Nx targets - source of tru
 - StandardJS: no semicolons, 2-space indent, single quotes, ~100 char lines.
 - Follow the existing patterns of the app you're in; prefer simple over clever.
 - Shared code goes in `libs/`, never duplicated across apps.
-- p5.js: instance mode (`p.setup`, `p.draw`), `CONFIG` object for parameters, `randomSeed()` for reproducibility, a save key (`s`) using `createNamer` from `@genart/p5-utils`.
+- p5.js: instance mode (`p.setup`, `p.draw`), `CONFIG` object for parameters, `randomSeed()` for reproducibility, a save key (`s`) using `createFilenamer` (+ `saveWithFallback`) from `@genart/p5-utils`.
 - Docs: concise and practical; document why, not just what.
 
 ## Planning
