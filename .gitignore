@@ -203,3 +203,6 @@ entities.json
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Agent handoff notes (temporary, see handoff skill)
+context/

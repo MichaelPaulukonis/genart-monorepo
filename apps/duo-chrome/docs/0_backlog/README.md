@@ -19,8 +19,8 @@ This directory contains proposed features and improvements for future developmen
 
 When ready to work on a feature:
 1. Review the backlog item documentation
-2. Create a spec in `.kiro/specs/[feature-name]/` 
-3. Follow the requirements → design → tasks workflow
+2. Write a plan in `docs/plans/` and break it into beads (see AGENTS.md "Planning")
+3. Work the beads
 4. Move the backlog item to `docs/archive/` when completed
 
 ## Contributing

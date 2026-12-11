@@ -15,7 +15,7 @@
       {
         "hooks": [
           {
-            "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"MANDATORY: /code-review must run before git commit per project CLAUDE.md step 0. If you have not run code-review this session, stop and invoke it now. If the user has explicitly acknowledged the review or asked to skip, proceed.\"}}'",
+            "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"Commit gate (AGENTS.md Commit Workflow step 0): code changes need /code-review first unless the user says they reviewed or asked to skip. No-code commits (config/docs/generated) need only a sanity check: git show --stat, jq empty on touched JSON, bd doctor if beads touched.\"}}'",
             "if": "Bash(git commit*)",
             "statusMessage": "Checking code-review gate...",
             "type": "command"
