@@ -72,7 +72,7 @@ Each app: `src/`, `docs/`, `public/`, `project.json` (Nx targets - source of tru
 - StandardJS: no semicolons, 2-space indent, single quotes, ~100 char lines.
 - Follow the existing patterns of the app you're in; prefer simple over clever.
 - Shared code goes in `libs/`, never duplicated across apps.
-- p5.js: instance mode (`p.setup`, `p.draw`), `CONFIG` object for parameters, `randomSeed()` for reproducibility, a save key (`s`) using `createNamer` from `@genart/p5-utils`.
+- p5.js: instance mode (`p.setup`, `p.draw`), `CONFIG` object for parameters, `randomSeed()` for reproducibility, a save key (`s`) using `createFilenamer` (+ `saveWithFallback`) from `@genart/p5-utils`.
 - Docs: concise and practical; document why, not just what.
 
 ## Planning
