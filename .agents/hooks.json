@@ -1,0 +1,7 @@
+{
+  "beads-prime": {
+    "SessionStart": [
+      { "type": "command", "command": "./scripts/bd-prime-hook.sh", "timeout": 30 }
+    ]
+  }
+}

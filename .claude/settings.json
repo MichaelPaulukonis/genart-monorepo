@@ -1,27 +1,38 @@
 {
+  "enabledPlugins": {
+    "nx@nx-claude-plugins": true
+  },
   "extraKnownMarketplaces": {
     "nx-claude-plugins": {
       "source": {
-        "source": "github",
-        "repo": "nrwl/nx-ai-agents-config"
+        "repo": "nrwl/nx-ai-agents-config",
+        "source": "github"
       }
     }
-  },
-  "enabledPlugins": {
-    "nx@nx-claude-plugins": true
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
-            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"Commit gate (AGENTS.md Commit Workflow step 0): code changes need /code-review first unless the user says they reviewed or asked to skip. No-code commits (config/docs/generated) need only a sanity check: git show --stat, jq empty on touched JSON, bd doctor if beads touched.\"}}'",
             "if": "Bash(git commit*)",
-            "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"MANDATORY: /code-review must run before git commit per project CLAUDE.md step 0. If you have not run code-review this session, stop and invoke it now. If the user has explicitly acknowledged the review or asked to skip, proceed.\"}}'",
-            "statusMessage": "Checking code-review gate..."
+            "statusMessage": "Checking code-review gate...",
+            "type": "command"
           }
-        ]
+        ],
+        "matcher": "Bash"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "bd prime --hook-json",
+            "type": "command"
+          }
+        ],
+        "matcher": ""
       }
     ]
   }

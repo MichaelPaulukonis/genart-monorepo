@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "genart_monorepo",
+  "project_id": "97601ca6-680b-489b-b57a-58bcb62fd421"
+}
