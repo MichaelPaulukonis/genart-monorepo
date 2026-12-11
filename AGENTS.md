@@ -52,7 +52,8 @@ apps/                     dev port
   computational-collage/  5176
   dragline/               5177
   monochromifier/         5178
-  aggressive-text-waves/  5179   (new apps: 5180+)
+  aggressive-text-waves/  5179
+  dottr/                  5180   (new apps: 5181+)
 libs/   p5-utils, color-palettes, version-display, version-utils  (@genart/<name>)
 docs/   architecture/ guides/ plans/ deployment/ troubleshooting/
 tools/  scripts/

@@ -1,46 +1,92 @@
-# pixel8tr
+# dottr
 
-> pixellate images with p5js
+Turns an image into a colour dot mosaic: the image is cut into a square grid, each cell is sampled for one colour, and a circle (and/or square) of that colour is drawn in its place. Unlike `monochromifier`, which does black-and-white halftone, dottr keeps the source colours - the result reads as a coarse, bead-like version of the original.
 
-This doesn't even work, but I'm going to make it dots (circles) instead
+Started in 2021 as a standalone Nuxt project (`pixel8tr`, later [dottr](https://github.com/MichaelPaulukonis/dottr)), imported into the monorepo via git subtree and ported to p5 2.x.
 
-## Build Setup
+## Run
 
-``` bash
-# install dependencies
-$ npm run install
-
-# serve with hot reload at localhost:3000
-$ npm run dev
-
-# build for production and launch server
-$ npm run build
-$ npm run start
-
-# generate static project
-$ npm run generate
+```bash
+pnpm nx dev dottr      # http://localhost:5180
+pnpm nx build dottr    # -> dist/apps/dottr
+pnpm nx test dottr
+pnpm nx lint dottr
 ```
 
-## research
+A default image loads on start. Drop any image anywhere on the page to replace it.
 
-- [grid library](https://github.com/musa11971/p5js-grid)
-- [another lib](https://github.com/temchik76/p5js-grid)
-- [color average of region](https://stackoverflow.com/questions/44556692/javascript-get-average-color-from-a-certain-area-of-an-image/44557266)
-- <https://en.wikipedia.org/wiki/Rasterisation>
-- [color avg of circular region](https://sighack.com/post/averaging-rgb-colors-the-right-way)
-- [Dan G's imperfect rectangles](https://codepen.io/RectangleWorld/pen/uznqf)
-- [Dan's imperfect circles](https://codepen.io/RectangleWorld/pen/murei)
-- [faster pixel ops](https://medium.com/@pasquini/lets-build-digital-sand-paintings-with-p5js-a44a3d8587e7)
-- [pixelization theory](https://stackoverflow.com/questions/4047031/help-with-the-theory-behind-a-pixelate-algorithm)
-- ios app for retro-images with [list of pallettes and things](https://8bitartwork.co.uk/)
+## Controls
 
-### grid notes
+Tweakpane panel (top right):
 
-image: 237 x 485
-pixel: 20 x 20
+| Control | What it does |
+| --- | --- |
+| cells across | Grid columns (2-200). Rows follow the image aspect. |
+| inset % | Shrinks each dot inside its cell (0 = dot fills the cell). |
+| outset px | Gap between cells, in source pixels. |
+| margin px | Border around the whole mosaic, in source pixels. |
+| output width px | Width of the saved image (500-6000, default 2000). |
+| shapes: circle / square | Which shape(s) to draw per cell. |
+| mode | Sampling mode (see below). |
+| background | Black or white. |
+| help | Key map. |
 
-237 / 20 = 11.85
-11 * 20 = 220
+Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so browser shortcuts still work):
 
-485 / 20 = 24.25
-24 * 20 = 480
+| Key | Action |
+| --- | --- |
+| `s` | Save PNG (full res) |
+| `b` | Toggle background black/white |
+| `f` | Cycle sampling mode |
+| `1` | Toggle squares |
+| `2` | Toggle circles |
+| `d` | Reset all settings to defaults |
+
+## Sampling modes
+
+- **centre** - the single pixel at the cell centre. Fastest, noisiest; shows fine detail as speckle.
+- **brightest** - the brightest pixel inside the cell's inscribed circle, by Rec.601 luma (`0.299R + 0.587G + 0.114B`). Pops highlights.
+- **average** (default) - RMS average over the inscribed circle (square each channel, mean, square root). A plain mean of sRGB values comes out too dark; RMS is a cheap approximation of averaging in linear light. Sampling the inscribed circle rather than the full cell matches the shape that gets drawn.
+
+## Output and saving
+
+Rendering goes into an off-screen buffer at `pixelDensity(1)`; the on-screen canvas is just that buffer scaled to fit the window. `s` saves the buffer, not the screen, so the PNG is always `output width` pixels wide (height follows the aspect) regardless of window size or Retina density.
+
+The grid is computed in source pixels and every position and size is multiplied by one scale factor, so changing output width changes resolution only - the look is identical at 500px and 6000px. The 6000px cap keeps portrait images under browser canvas limits.
+
+Filenames: `dottr.<image>.<datestring>-NNNNNN.png`, where `<image>` is the source file name without extension (path-unsafe characters replaced with `_`). The datestring is fixed per page load and per dropped image, and the counter increments per save, so a reload never overwrites earlier saves.
+
+## Layout
+
+```text
+src/
+  grid.js       pure grid math: cell positions, canvas size, output scale
+  sampler.js    pure per-cell colour sampling over the flat RGBA array (no p5 objects, no per-pixel allocation)
+  renderer.js   draws the mosaic into the buffer using grid + sampler
+  controls.js   pure key -> settings mapping, key help, filename helpers
+  sketch.js     p5 instance: Tweakpane, keys, drag-drop, display fit, save
+  legacy/       original 2021 code, kept for reference only (not built)
+```
+
+`grid`, `sampler` and `controls` have no p5 or DOM dependencies, which is why they're unit tested directly. The sampler avoids allocation so it stays fast enough for per-frame use once video lands.
+
+## Status / next
+
+Follow-up beads:
+
+- `genart-monorepo-cyi` - scribble (hand-drawn) mode on p5 2.x; `legacy/p5.scribble.js` is the old implementation
+- `genart-monorepo-49a` - punch-ups: colour-driven radius, palettes, other grid types, SVG export
+- `genart-monorepo-8rj` - square + circle with distinct colours (today both use the same sample and size, so with both on you just see a square)
+- `genart-monorepo-1kp` - video processing (offline render first, live preview second)
+- `genart-monorepo-am1` - deploy (own GitHub repo + gh-pages target)
+
+## Research (from the original project)
+
+- [p5js-grid (musa11971)](https://github.com/musa11971/p5js-grid), [p5js-grid (temchik76)](https://github.com/temchik76/p5js-grid)
+- [Average colour of an image region](https://stackoverflow.com/questions/44556692/javascript-get-average-color-from-a-certain-area-of-an-image/44557266)
+- [Averaging RGB colours the right way](https://sighack.com/post/averaging-rgb-colors-the-right-way) - basis for the RMS average
+- [Rasterisation](https://en.wikipedia.org/wiki/Rasterisation)
+- Dan Gries: [imperfect rectangles](https://codepen.io/RectangleWorld/pen/uznqf), [imperfect circles](https://codepen.io/RectangleWorld/pen/murei)
+- [Faster pixel ops in p5](https://medium.com/@pasquini/lets-build-digital-sand-paintings-with-p5js-a44a3d8587e7)
+- [Theory behind a pixelate algorithm](https://stackoverflow.com/questions/4047031/help-with-the-theory-behind-a-pixelate-algorithm)
+- [8bitartwork](https://8bitartwork.co.uk/) - iOS retro-image app with palette lists

@@ -9,10 +9,17 @@ This changelog aggregates infrastructure and shared-library changes across the w
 - **libs/p5-utils:** add `createOffscreenCanvas(p, { outputSize, displaySize })` helper — creates high-res `p5.Graphics` buffer, returns `{ pg, scale, display }` for off-screen render pattern
 - **docs:** add `docs/guides/offscreen-render-pattern.md` — covers drawing context rules, coordinate scaling, sub-pixel/SSAA behavior, update/render split, and saving
 
+- **dottr:** add new app - colour dot-mosaic (circle/square pixelation) from images
+  - Imported from github.com/MichaelPaulukonis/dottr via `git subtree` (history kept); Nuxt/Vue stripped
+  - First app on p5 2.x (2.4.0, app-level dep; other apps stay on 1.x)
+  - Grid, sampler and renderer rewritten as pure, unit-tested modules
+  - Full-res off-screen buffer save with configurable output width; Tweakpane UI, keys, drag-and-drop
+  - Dev port 5180
+
 - **aggressive-text-waves:** add new app — text animated on character grid via 2D Perlin noise
   - Ported from `my-sketches` canvas-sketch repo; canvas-sketch removed in favor of plain p5 instance mode
   - Tweakpane v3 → v4 (`addInput` → `addBinding`)
-  - Deployed to https://michaelpaulukonis.github.io/aggressive-text-waves/
+  - Deployed to <https://michaelpaulukonis.github.io/aggressive-text-waves/>
 
 - **monorepo:** narrow Vitest workspace project discovery to explicit config files
   - Updated `vitest.workspace.js` to target only `vitest.config.*` paths under `apps/*` and `libs/*`
@@ -52,7 +59,6 @@ This changelog aggregates infrastructure and shared-library changes across the w
   - resolve nx release configuration conflicts for proper versioning ([0dbd2db0](https://github.com/MichaelPaulukonis/genart-monorepo/commit/0dbd2db0))
   - **monochromifier:** add missing version management to release-deploy target ([147b702c](https://github.com/MichaelPaulukonis/genart-monorepo/commit/147b702c))
   - **monochromifier:** resolve Nx Vite executor build issues and update documentation ([b430e3be](https://github.com/MichaelPaulukonis/genart-monorepo/commit/b430e3be))
-
 
 ## Notes
 
