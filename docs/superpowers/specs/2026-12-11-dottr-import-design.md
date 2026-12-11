@@ -30,7 +30,7 @@ MVP decisions must not block phase 3: the renderer takes any image-like source, 
 - Save via `saveWithFallback` + `createFilenamer`/`datestring` from `@genart/p5-utils` (local-save-server if running, browser download otherwise). Namer rebuilt on each image load as `dottr.<imageName>.<datestring()>` so dropped images get their own names and reloads don't overwrite.
 - Controls via Tweakpane (monorepo convention). Help = keyboard list in a Tweakpane folder; old Vue modals dropped.
 - Image drop accepted anywhere in the window (window-level `dragover`/`drop`, default prevented), not only on the canvas - a drop outside a scaled-down canvas would otherwise navigate the tab away.
-- View fit to window with CSS (`max-width: 100%; max-height: 100%; width/height: auto` on the canvas), so it tracks margin/outset growth and window resizes; save writes full resolution.
+- Off-screen buffer + fit-to-screen display (pattern used across the monorepo): dots render into a full-resolution `p5.Graphics` buffer; the on-screen canvas is sized to fit the window and `draw` scales the buffer onto it. Save writes the buffer, so it is clean and full-res. Future UI overlays (grid preview, hover marker) draw on the display canvas only and never reach saves; no overlays in MVP. Display canvas refits on window resize and when the buffer size changes.
 - Redraw only on settings change (`noLoop()` + `redraw()`); slider-triggered redraws debounced (~100ms).
 
 ### `CONFIG` defaults
@@ -64,7 +64,9 @@ MVP decisions must not block phase 3: the renderer takes any image-like source, 
 
 Template is `apps/aggressive-text-waves` (current conventions; monochromifier is legacy). Files: `src/`, `public/`, `docs/`, `index.html` (loads `/src/sketch.js` directly - no separate `main.js`), `project.json`, `package.json` (`"private": true`, `"version": "0.1.0"`), `vite.config.js` (with `server.fs.allow` for `../..` and `../../node_modules` so `libs/` imports resolve), `vitest.config.js`, `tsconfig.json` (`allowJs: true`), `.eslintrc.json` (`new-cap` exception for `p5`, as in aggressive-text-waves). Nx targets dev (port 5180), build, preview (4180), test (vitest), lint. Plain JS.
 
-p5 2.x: dottr is the first 2.x app. `p5@^2` as an app-level dependency, imported directly (`import p5 from 'p5'`, instance mode), not via p5js-wrapper (1.x). Setup calls `p.pixelDensity(1)` - without it a Retina display doubles the backing store, so saves come out 2x upscaled and sampling a `p5.Graphics` sees `d^2` pixels.
+p5 2.x: dottr is the first 2.x app. `p5@^2` as an app-level dependency, imported directly (`import p5 from 'p5'`, instance mode), not via p5js-wrapper (1.x). The buffer is created with `pixelDensity(1)` - otherwise on Retina it doubles its backing store, so saves come out 2x upscaled and sampling it sees `d^2` pixels. The display canvas keeps the default density so it stays sharp on Retina.
+
+Buffer created with `p.createGraphics` directly in dottr. The shared `createOffscreenCanvas` in `@genart/p5-utils` is square-only and fixed-size; generalizing it is bead genart-monorepo-43o, not this work.
 
 ### Modules
 
@@ -72,7 +74,7 @@ p5 2.x: dottr is the first 2.x app. `p5@^2` as an app-level dependency, imported
 | --- | --- | --- |
 | `src/grid.js` | pure | `computeGrid({ imageWidth, imageHeight, cellsAcross, outset, margin })` returns `{ cellSize, cols, rows, canvasWidth, canvasHeight, cells: [{ col, row, srcX, srcY, cx, cy }] }`. Math below. |
 | `src/sampler.js` | pure | `sampleCell(pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode)` returns `[r, g, b]`. Reads the flat RGBA array directly; no p5 `color()` objects, no `dist()`. Rules below. |
-| `src/renderer.js` | p5 | `renderDots(p, source, settings)`: `source.loadPixels()`, compute grid, resize canvas if size changed, fill background, then inside `push()`/`pop()` set `noStroke()` and `rectMode(CENTER)` and draw one `circle`/`square` per cell at `(cx, cy)` with sampled colour. `source` is a `p5.Image` or `p5.Graphics` at pixel density 1. Phase 3 normalises video frames into a density-1 `p5.Graphics` at the boundary rather than changing this signature. |
+| `src/renderer.js` | p5 | `renderDots(target, source, settings)`: `target` is the off-screen `p5.Graphics` buffer. `source.loadPixels()`, compute grid, `target.resizeCanvas` if size changed, fill background, then inside `push()`/`pop()` set `noStroke()` and `rectMode(CENTER)` and draw one `circle`/`square` per cell at `(cx, cy)` with sampled colour. `source` is a `p5.Image` or `p5.Graphics` at pixel density 1. Phase 3 normalises video frames into a density-1 `p5.Graphics` at the boundary rather than changing this signature. |
 | `src/sketch.js` | p5 | Instance-mode sketch: `CONFIG` defaults, state, image loading (default + drop), Tweakpane panel, key handling, save. |
 
 **Grid math** (`grid.js`):
@@ -95,7 +97,7 @@ Dot size: `dotSize = max(1, cellSize * (1 - inset/100))`. Dots are unstroked - t
 
 ### Data flow
 
-Image loaded or setting changed -> `p.redraw()` -> `renderDots(p, state.image, state.settings)` -> grid -> per-cell sample -> draw. Save calls `saveWithFallback` with `namer()` and explicit `png` format on the full-resolution canvas.
+Image loaded or setting changed -> `renderDots(state.buffer, state.image, state.settings)` -> grid -> per-cell sample -> draw into buffer -> `p.redraw()` -> `draw` scales buffer onto the display canvas. Save calls `saveWithFallback(p, state.buffer, namer() + '.png')` (verify `p5.Graphics.canvas` still exists in p5 2.x, which `saveWithFallback` relies on; use `buffer.elt` wrapper if not).
 
 ### Error handling
 
@@ -123,6 +125,7 @@ Not doing in MVP: caching the grid between frames. It's cheap for still images; 
 - Punch-ups: colour variable-radius dots, palettes, grid types (hex, offset), SVG export.
 - Video: offline render via mediabunny with audio passthrough; live preview second.
 - Deploy: `dottr` GitHub repo + gh-pages deploy target.
+- (Exists) genart-monorepo-43o: generalize `createOffscreenCanvas` for non-square buffers; dottr migrates to it once done.
 
 ## Dependencies
 
