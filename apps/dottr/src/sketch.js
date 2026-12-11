@@ -1,10 +1,16 @@
 import p5 from 'p5'
+import { Pane } from 'tweakpane'
+import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
 import { renderDots } from './renderer.js'
+import { applyKey, hasModifier, imageBaseName, debounce, MODES, BACKGROUNDS, KEY_HELP } from './controls.js'
 
 // Relative URL so it resolves under any deploy base path.
 const DEFAULT_IMAGE = 'ciltone.jpeg'
 
-// Spec defaults (docs/superpowers/specs/2026-12-11-dottr-import-design.md). UI/keys land in kwx.6.
+// Spec: slider-triggered redraws debounced ~100ms.
+const RERENDER_DEBOUNCE_MS = 100
+
+// Spec defaults (docs/superpowers/specs/2026-12-11-dottr-import-design.md).
 const CONFIG = {
   cellsAcross: 40,
   inset: 0,
@@ -16,11 +22,16 @@ const CONFIG = {
   background: '#000'
 }
 
+// Namer per image: `dottr.<imageName>.<datestring()>-NNNNNN` so dropped images get their own names
+// and a reload (new datestring) never overwrites earlier saves.
+const namerFor = (imageName) => createFilenamer(`dottr.${imageName}.${datestring()}`)
+
 const sketch = (p) => {
   const state = {
     image: null,
     buffer: null,
-    settings: { ...CONFIG }
+    settings: { ...CONFIG },
+    namer: namerFor(imageBaseName(DEFAULT_IMAGE))
   }
 
   // Display canvas: buffer aspect, fitted to the window. Keeps default pixel density so it's sharp on Retina.
@@ -39,6 +50,83 @@ const sketch = (p) => {
     fitDisplay()
     p.redraw()
   }
+  const scheduleRerender = debounce(rerender, RERENDER_DEBOUNCE_MS)
+
+  const buildPane = () => {
+    const pane = new Pane({ title: 'dottr' })
+    const s = state.settings
+    pane.addBinding(s, 'cellsAcross', { label: 'cells across', min: 2, max: 200, step: 1 })
+    pane.addBinding(s, 'inset', { label: 'inset %', min: 0, max: 99, step: 1 })
+    pane.addBinding(s, 'outset', { label: 'outset px', min: 0, max: 100, step: 1 })
+    pane.addBinding(s, 'margin', { label: 'margin px', min: 0, max: 200, step: 1 })
+
+    const shapes = pane.addFolder({ title: 'shapes' })
+    shapes.addBinding(s, 'circle')
+    shapes.addBinding(s, 'square')
+
+    pane.addBinding(s, 'mode', { options: Object.fromEntries(MODES.map((m) => [m, m])) })
+    // view: 'text' stops Tweakpane auto-detecting '#000' as a colour picker (which also rewrites it to
+    // '#000000' and breaks the 'b' toggle); the string plugin then renders a list from `options`.
+    pane.addBinding(s, 'background', { view: 'text', options: BACKGROUNDS })
+
+    // One read-only row per key; label = key, value = what it does.
+    const help = pane.addFolder({ title: 'help', expanded: false })
+    for (const [key, desc] of KEY_HELP) {
+      help.addBinding({ v: desc }, 'v', { label: key, readonly: true, interval: 0 })
+    }
+    help.addBinding({ v: 'image anywhere' }, 'v', { label: 'drop', readonly: true, interval: 0 })
+
+    // Any binding change (slider drag, toggle, list, or pane.refresh after a key) -> one debounced render.
+    pane.on('change', scheduleRerender)
+    return pane
+  }
+
+  const save = () => {
+    if (!state.image) return
+    saveWithFallback(p, state.buffer, `${state.namer()}.png`)
+  }
+
+  const onKeyDown = (e) => {
+    if (hasModifier(e)) return
+    // Don't hijack typing in Tweakpane's number fields.
+    const tag = e.target && e.target.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    const result = applyKey(e.key, state.settings, CONFIG)
+    if (result === 'save') save()
+    else if (result === 'changed') {
+      state.pane.refresh()
+      scheduleRerender()
+    }
+  }
+
+  const loadDroppedFile = async (file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showErrorMessage(`Not an image: ${file.name}`)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    try {
+      // p5 2.x: loadImage returns a promise (no callback form needed)
+      state.image = await p.loadImage(url)
+      state.namer = namerFor(imageBaseName(file.name))
+      rerender()
+    } catch (err) {
+      console.error('dottr: dropped image failed to load', err)
+      showErrorMessage(`Could not load ${file.name}`)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+
+  // Window-level so a drop beside a scaled-down canvas doesn't navigate the tab away.
+  const installDrop = () => {
+    window.addEventListener('dragover', (e) => e.preventDefault())
+    window.addEventListener('drop', (e) => {
+      e.preventDefault()
+      loadDroppedFile(e.dataTransfer && e.dataTransfer.files[0])
+    })
+  }
 
   p.setup = async () => {
     p.createCanvas(p.windowWidth, p.windowHeight)
@@ -47,11 +135,16 @@ const sketch = (p) => {
     state.buffer.pixelDensity(1)
     p.noLoop()
 
+    state.pane = buildPane()
+    window.addEventListener('keydown', onKeyDown)
+    installDrop()
+
     try {
       // p5 2.x: no preload; loadImage returns a promise
       state.image = await p.loadImage(DEFAULT_IMAGE)
     } catch (err) {
       console.error('dottr: default image failed to load', err)
+      showErrorMessage('Default image failed to load - drop an image')
     }
     rerender()
   }
@@ -74,7 +167,7 @@ const sketch = (p) => {
     p.redraw()
   }
 
-  // Hook for kwx.6 (Tweakpane, keys, drop, save).
+  // Debug/test handle.
   p.dottr = { CONFIG, state, rerender }
 }
 

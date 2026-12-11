@@ -1,0 +1,102 @@
+import { describe, it, expect, vi } from 'vitest'
+import { applyKey, hasModifier, imageBaseName, debounce, MODES } from './controls.js'
+
+const DEFAULTS = {
+  cellsAcross: 40,
+  inset: 0,
+  outset: 4,
+  margin: 0,
+  circle: true,
+  square: false,
+  mode: 'average',
+  background: '#000'
+}
+
+describe('applyKey', () => {
+  it('returns save for s/S without touching settings', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('s', s, DEFAULTS)).toBe('save')
+    expect(applyKey('S', s, DEFAULTS)).toBe('save')
+    expect(s).toEqual(DEFAULTS)
+  })
+
+  it('toggles background between black and white', () => {
+    const s = { ...DEFAULTS }
+    applyKey('b', s, DEFAULTS)
+    expect(s.background).toBe('#fff')
+    applyKey('b', s, DEFAULTS)
+    expect(s.background).toBe('#000')
+  })
+
+  it('cycles sampling mode and wraps', () => {
+    const s = { ...DEFAULTS, mode: MODES[0] }
+    const seen = []
+    for (let i = 0; i < MODES.length; i++) {
+      applyKey('f', s, DEFAULTS)
+      seen.push(s.mode)
+    }
+    expect(seen).toEqual([...MODES.slice(1), MODES[0]])
+  })
+
+  it('1 toggles squares, 2 toggles circles', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('1', s, DEFAULTS)).toBe('changed')
+    expect(s.square).toBe(true)
+    applyKey('2', s, DEFAULTS)
+    expect(s.circle).toBe(false)
+  })
+
+  it('d resets every setting to defaults in place', () => {
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'centre', background: '#fff' }
+    const ref = s
+    expect(applyKey('d', s, DEFAULTS)).toBe('changed')
+    expect(s).toBe(ref)
+    expect(s).toEqual(DEFAULTS)
+  })
+
+  it('returns null for keys it does not own', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('x', s, DEFAULTS)).toBe(null)
+    expect(applyKey('Shift', s, DEFAULTS)).toBe(null)
+    expect(s).toEqual(DEFAULTS)
+  })
+})
+
+describe('hasModifier', () => {
+  it('is true for meta, ctrl or alt, false for shift or none', () => {
+    expect(hasModifier({ metaKey: true })).toBe(true)
+    expect(hasModifier({ ctrlKey: true })).toBe(true)
+    expect(hasModifier({ altKey: true })).toBe(true)
+    expect(hasModifier({ shiftKey: true })).toBe(false)
+    expect(hasModifier({})).toBe(false)
+  })
+})
+
+describe('imageBaseName', () => {
+  it('strips the last extension only', () => {
+    expect(imageBaseName('photo.final.jpg')).toBe('photo.final')
+    expect(imageBaseName('ciltone.jpeg')).toBe('ciltone')
+  })
+
+  it('replaces filesystem-unfriendly characters', () => {
+    expect(imageBaseName('my photo (1).png')).toBe('my_photo_1_')
+  })
+
+  it('falls back when the name is only an extension', () => {
+    expect(imageBaseName('.png')).toBe('image')
+  })
+})
+
+describe('debounce', () => {
+  it('collapses rapid calls into one trailing call', () => {
+    vi.useFakeTimers()
+    const fn = vi.fn()
+    const d = debounce(fn, 100)
+    d(); d(); d()
+    vi.advanceTimersByTime(99)
+    expect(fn).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+})
