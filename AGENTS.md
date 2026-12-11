@@ -26,9 +26,9 @@ Settled choices are stored as `bd remember --key decision-<slug> "..."` and show
 
 One agent per working tree at a time. `--claim` locks a task, not files. Parallel work needs a separate git worktree (under `.worktrees/` inside the repo).
 
-## Git Profile: Team-Maintainer (commits only)
+## Git Profile: Team-Maintainer (no git push)
 
-This repo opts into `team-maintainer` for commits: agents may close beads and commit at session close. Pushing (`git push`, `bd dolt push`) still needs the maintainer's go-ahead. A "don't commit" instruction in the current session wins. Never force-push.
+This repo opts into `team-maintainer` for commits: agents may close beads, commit, and `bd dolt push` at session close. `git push` still needs the maintainer's go-ahead. A "don't commit" instruction in the current session wins. Never force-push.
 
 ## Beads Conventions
 
