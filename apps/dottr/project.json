@@ -1,0 +1,43 @@
+{
+  "name": "dottr",
+  "sourceRoot": "apps/dottr/src",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "executor": "@nx/vite:dev-server",
+      "options": {
+        "buildTarget": "dottr:build",
+        "port": 5180
+      }
+    },
+    "build": {
+      "executor": "@nx/vite:build",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/dottr",
+        "configFile": "apps/dottr/vite.config.js"
+      }
+    },
+    "preview": {
+      "executor": "@nx/vite:preview-server",
+      "options": {
+        "buildTarget": "dottr:build",
+        "port": 4180
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest --run --passWithNoTests",
+        "cwd": "apps/dottr"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": ["apps/dottr/**/*.{js,jsx}"]
+      }
+    }
+  }
+}
