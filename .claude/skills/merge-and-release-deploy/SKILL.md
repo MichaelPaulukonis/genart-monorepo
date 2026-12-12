@@ -20,8 +20,11 @@ without the user's explicit go-ahead if any step's outcome is ambiguous
    will abort with "Please commit your changes or stash them before you
    switch branches" otherwise).
 2. `git checkout main`
-3. `git merge <feature-branch> --no-ff -m "<descriptive merge message>"`
-   (use a proper multi-line message like a commit, not just "Merge branch X").
+3. `git merge --squash <feature-branch>`, then `git commit` with one
+   Conventional Commit summarizing the branch (multi-line body listing the
+   main changes, not just "Merge branch X") - per `decision-squash-merge`.
+   Exception: if the branch contains a `git subtree add`, use
+   `git merge <feature-branch> --no-ff` instead so the imported history survives.
    On conflict, stop and resolve with the user rather than force-resolving or
    aborting unilaterally - report which files conflict and ask how they want
    it handled.
@@ -37,6 +40,7 @@ without the user's explicit go-ahead if any step's outcome is ambiguous
 ## Verification
 
 Watch the target output for:
+
 - `validate-version` (if present) reporting the version as `✅ Valid`
 - the final `gh-pages` deploy log line confirming publish to the app's Pages
   repo (e.g. `https://michaelpaulukonis.github.io/<app>/`)
