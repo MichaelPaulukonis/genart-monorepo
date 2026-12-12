@@ -64,7 +64,7 @@ Pixel data everywhere in the core is `{ width, height, data: Uint8ClampedArray }
 | `infobox.js` | Dragline's draggable `#info-box` (with the translate-baseline fix). |
 | `sketch.js` | p5 instance mode, `async setup` (p5 2.x has no `preload`): await the default image and the 7 dither templates, and ignore keys and drops until loading finishes. State, keys, window-level drop, fit-to-screen display canvas (drawn with `noSmooth()` for pixel results, `smooth()` for halftone, so the fitted preview isn't blurred), save and export-all via `@genart/p5-utils` (`createFilenamer`, `saveWithFallback`). |
 
-`legacy/` keeps the original `sketch.js`, `colors.js`, `layers.js`, `undo.js` and Vue components for reference; excluded from lint and tests.
+`src/legacy/` keeps the original `sketch.js`, `colors.js`, `layers.js`, `undo.js` and Vue components for reference; excluded from lint and tests.
 
 Bugs fixed in the port: photo-dither pixel indexing; the `pixelDensity(1)` hack (buffer is created at density 1 explicitly, display canvas keeps default density so it is sharp on Retina).
 
@@ -119,9 +119,9 @@ Per `decision-help-screen`: `#info-box` dialog in `index.html`, toggled by `i` /
 ## Import mechanics (`x5g.1`)
 
 - Branch `feat/color-separator-import`.
-- `git subtree add --prefix=apps/color-separator https://github.com/MichaelPaulukonis/color-separator.git main` (keep history). Merge to main with `--no-ff` (subtree exception to `decision-squash-merge`).
-- `README.md` -> `apps/color-separator/docs/original-readme-notes.md`; `notes/notes.md` -> `docs/original-notes.md`. Preserved for later review, not turned into beads. `TONKOTSU.md` and `study/` -> `legacy/`.
-- Delete Nuxt: `nuxt.config.js`, `pages/`, `layouts/`, `plugins/`, `package-lock.json`, `jsconfig.json`. Vue components move to `legacy/`.
+- `git subtree add --prefix=apps/color-separator https://github.com/MichaelPaulukonis/color-separator.git master` (keep history). Merge to main with `--no-ff` (subtree exception to `decision-squash-merge`).
+- `README.md` -> `apps/color-separator/docs/original-readme-notes.md`; `notes/notes.md` -> `docs/original-notes.md`. Preserved for later review, not turned into beads. `TONKOTSU.md` and `study/` -> `src/legacy/`.
+- Delete Nuxt: `nuxt.config.js`, `pages/`, `layouts/`, `plugins/`, `package-lock.json`, `jsconfig.json`. Vue components move to `src/legacy/`.
 - Sample images and dither templates from `assets/` to `public/`.
 
 ## App shell
