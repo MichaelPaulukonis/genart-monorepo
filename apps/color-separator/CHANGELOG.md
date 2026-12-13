@@ -1,6 +1,8 @@
 # Changelog
 
-## [0.1.0] - 2026-12-13
+## [2.0.0] - 2026-12-13
+
+Rewrite of the standalone Nuxt app (last at 1.0.65) as a monorepo p5 2.x app.
 
 ### Added
 

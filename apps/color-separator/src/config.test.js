@@ -5,11 +5,10 @@ import { SAMPLES, CONFIG, sampleUrl } from './config.js'
 import { INKS } from './inks.js'
 
 describe('SAMPLES', () => {
-  it('lists exactly the images in public/images/', () => {
+  it('lists only images that exist in public/images/', () => {
     // vitest runs from the app dir (project.json cwd); import.meta.url isn't file: under jsdom.
-    const dir = resolve(process.cwd(), 'public/images')
-    const files = readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort()
-    expect([...SAMPLES].sort()).toEqual(files)
+    const files = readdirSync(resolve(process.cwd(), 'public/images'))
+    for (const name of SAMPLES) expect(files).toContain(name)
   })
 
   it('includes the default sample', () => {

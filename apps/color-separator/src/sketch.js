@@ -1,4 +1,5 @@
 import p5 from 'p5'
+import '../../../libs/version-display/version-display.css'
 import '../css/infobox.css'
 import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
 import { CONFIG, PATTERN_TEMPLATES, DISPLAY_MARGIN, sampleUrl, templateUrl } from './config.js'
@@ -36,6 +37,8 @@ const sketch = (p) => {
   let sampleToken = 0 // newest source request (sample pick or drop) wins; older loads are dropped
   let exporting = false // one export-all at a time
   const infoBox = createInfoBox(document.getElementById('info-box'))
+  // eslint-disable-next-line no-undef -- __APP_VERSION__ is injected by vite.config.js `define`
+  document.getElementById('version-display').textContent = `v${__APP_VERSION__}`
 
   // Display canvas: buffer aspect, fitted inside the window with a margin. Default pixel density,
   // so it stays sharp on Retina.

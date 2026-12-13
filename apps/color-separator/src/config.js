@@ -12,7 +12,7 @@ export const CONFIG = {
   targetColor: [3, 23, 6],
   // Applied to the longest side of the source.
   outputWidth: 2000,
-  sample: 'small.cmyk.png',
+  sample: 'sour_sweets05.jpg',
   // Composite panel (plan 07 step 11): 4 fixed rows; process inks so the default reproduces the image.
   composite: {
     family: 'cmyk',
@@ -35,7 +35,7 @@ export const PATTERN_TEMPLATES = [
   '6x42 LINES.png'
 ]
 
-// The sample-image dropdown: every file in public/images/ (config.test.js checks the list).
+// The sample-image dropdown: a curated subset of public/images/ (config.test.js checks each exists).
 export const SAMPLES = [
   'small.cmyk.png',
   'CMYK-Chart.png',
@@ -43,12 +43,9 @@ export const SAMPLES = [
   'Rain_blo.jpg',
   'Rain_blo_1_cent_d.jpg',
   'rain-blo06.jpg',
-  'black.square.jpeg',
   "fire 'n ice08.jpg",
   'groovy banana01.jpg',
-  'joe.cool.jpeg',
   'nancy.bubblegum.jpg',
-  'nancy.bw.00.jpg',
   'royal grape02.jpg',
   'sluggo.mine.png',
   'sour_sweets05.jpg'
