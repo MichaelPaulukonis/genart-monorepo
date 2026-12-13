@@ -16,8 +16,8 @@ const template = { tile: 2, steps: 2, data: Uint8ClampedArray.from([0, 0, 0, 0, 
 describe('createOps', () => {
   const ops = createOps({ '4x36.png': template })
 
-  it('has a function for every non-composite op except halftone', () => {
-    for (const op of ['rgb', 'cmyk', 'original', 'single', 'target', 'dither', 'patternDither']) {
+  it('has a function for every op except halftone', () => {
+    for (const op of ['rgb', 'cmyk', 'original', 'single', 'target', 'composite', 'dither', 'patternDither']) {
       expect(typeof ops[op]).toBe('function')
     }
     expect(ops.halftone).toBeUndefined()
@@ -72,5 +72,18 @@ describe('createOps', () => {
     const { pixels, halftone } = replay(row([0, 0, 0]), chain, ops)
     expect(halftone).toBeNull()
     expect(pixel(pixels, 0)).toEqual([0, 0, 0])
+  })
+
+  it('composite multiplies the enabled rows over white', () => {
+    const rows = [
+      { channel: 'c', ink: [0, 255, 255], opacity: 1, enabled: true },
+      { channel: 'm', ink: [255, 0, 255], opacity: 1, enabled: true },
+      { channel: 'y', ink: [255, 255, 0], opacity: 1, enabled: false },
+      { channel: 'k', ink: [0, 0, 0], opacity: 1, enabled: true }
+    ]
+    // pure blue = full C + full M -> cyan x magenta = blue; white -> paper
+    const out = ops.composite(row([0, 0, 255], [255, 255, 255]), { family: 'cmyk', rows })
+    expect(pixel(out, 0)).toEqual([0, 0, 255])
+    expect(pixel(out, 1)).toEqual([255, 255, 255])
   })
 })

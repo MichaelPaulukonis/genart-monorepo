@@ -1,10 +1,10 @@
 // The pixel op functions replay() folds over: { [op]: (pixels, settings) => pixels }.
-// Settings shapes come from settingsFor() in actions.js. Halftone is drawn by the renderer;
-// composite is added in plan 07 step 11.
+// Settings shapes come from settingsFor() in actions.js. Halftone is drawn by the renderer.
 import { clone, maskToPixels } from './pixels.js'
 import { rgbChannel, cmykCoverage, threshold, singleColor, targetColor } from './separations.js'
 import { ditherPixels, patternDither } from './dither.js'
 import { INKS } from './inks.js'
+import { composite, compositeLayers } from './composite.js'
 
 const riso = (name) => INKS.riso.find((ink) => ink.name === name).rgb
 
@@ -20,6 +20,7 @@ export const createOps = (templates) => ({
   original: (px) => clone(px),
   single: (px, { channel, ink, threshold: t }) => singleColor(px, channel, ink, t),
   target: (px, { target, threshold: t }) => targetColor(px, target, t),
+  composite: (px, settings) => composite(compositeLayers(px, settings), px.width, px.height),
   dither: (px, { type, threshold: t }) => ditherPixels(px, type, t),
   patternDither: (px, { template }) => {
     const decoded = templates[template]

@@ -1,5 +1,7 @@
 // Defaults (legacy values) - plan 07 Contracts "CONFIG defaults".
 // Treat as read-only: the sketch works on a deep copy (state.settings).
+import { INKS } from './inks.js'
+
 export const CONFIG = {
   threshold: 80,
   ditherType: 'none',
@@ -11,6 +13,12 @@ export const CONFIG = {
   // Applied to the longest side of the source.
   outputWidth: 2000,
   sample: 'small.cmyk.png',
+  // Composite panel (plan 07 step 11): 4 fixed rows; process inks so the default reproduces the image.
+  composite: {
+    family: 'cmyk',
+    rows: ['c', 'm', 'y', 'k'].map((channel, i) => ({ channel, ink: [...INKS.process[i].rgb], opacity: 1, enabled: true }))
+  },
+  // Pause between export-all downloads; browsers drop a burst of programmatic downloads.
   EXPORT_DELAY_MS: 100
 }
 

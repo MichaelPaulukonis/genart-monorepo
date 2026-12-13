@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { composite } from './composite.js'
+import { composite, compositeLayers, activeRows, rowMask, switchFamily, FAMILY_CHANNELS } from './composite.js'
 
 const mask = (values) => ({ width: values.length, height: 1, data: new Uint8ClampedArray(values) })
 const rgbAt = (px, i) => Array.from(px.data.slice(i * 4, i * 4 + 3))
@@ -81,5 +81,58 @@ describe('composite', () => {
 
   it('throws on a mask of the wrong size', () => {
     expect(() => composite([{ mask: mask([255]), ink: [0, 0, 0], opacity: 1 }], 2, 1)).toThrow()
+  })
+})
+
+describe('composite rows', () => {
+  const px = (...colors) => {
+    const data = new Uint8ClampedArray(colors.length * 4)
+    colors.forEach((c, i) => data.set([...c, 255], i * 4))
+    return { width: colors.length, height: 1, data }
+  }
+  const rows = (...channels) => channels.map((channel) => ({ channel, ink: [0, 0, 0], opacity: 1, enabled: true }))
+
+  it('FAMILY_CHANNELS lists cmyk and rgb channels', () => {
+    expect(FAMILY_CHANNELS).toEqual({ cmyk: ['c', 'm', 'y', 'k'], rgb: ['r', 'g', 'b'] })
+  })
+
+  it('activeRows skips disabled rows and ignores row 4 in the rgb family', () => {
+    const r = rows('r', 'g', 'b', 'r')
+    r[1].enabled = false
+    expect(activeRows({ family: 'rgb', rows: r }).map((x) => x.channel)).toEqual(['r', 'b'])
+    expect(activeRows({ family: 'cmyk', rows: rows('c', 'm', 'y', 'k') })).toHaveLength(4)
+  })
+
+  it('rowMask uses continuous cmyk coverage or rgb inverse, scaled by opacity', () => {
+    const src = px([0, 255, 255], [255, 255, 255], [128, 0, 0])
+    expect(Array.from(rowMask(src, 'cmyk', 'c').data)).toEqual([255, 0, 0])
+    expect(Array.from(rowMask(src, 'rgb', 'r').data)).toEqual([255, 0, 127])
+    expect(Array.from(rowMask(src, 'rgb', 'r', 0.5).data)).toEqual([128, 0, 64])
+  })
+
+  it('rowMask throws on a channel outside the family', () => {
+    expect(() => rowMask(px([0, 0, 0]), 'rgb', 'k')).toThrow()
+    expect(() => rowMask(px([0, 0, 0]), 'nope', 'r')).toThrow()
+  })
+
+  it('compositeLayers builds one layer per active row with full-strength masks', () => {
+    const r = rows('c', 'm', 'y', 'k')
+    r[2].enabled = false
+    r[0].opacity = 0.25
+    const layers = compositeLayers(px([0, 255, 255]), { family: 'cmyk', rows: r })
+    expect(layers).toHaveLength(3)
+    expect(layers[0].opacity).toBe(0.25)
+    expect(Array.from(layers[0].mask.data)).toEqual([255]) // opacity applied by composite(), not the mask
+  })
+
+  it('switchFamily resets row channels to the family order and keeps inks, opacity, enabled', () => {
+    const r = rows('k', 'k', 'c', 'm')
+    r[1].opacity = 0.3
+    const out = switchFamily({ family: 'cmyk', rows: r }, 'rgb')
+    expect(out.family).toBe('rgb')
+    expect(out.rows.map((x) => x.channel)).toEqual(['r', 'g', 'b', 'm'])
+    expect(out.rows[1].opacity).toBe(0.3)
+    expect(r[0].channel).toBe('k') // input untouched
+    expect(switchFamily(out, 'cmyk').rows.map((x) => x.channel)).toEqual(['c', 'm', 'y', 'k'])
   })
 })

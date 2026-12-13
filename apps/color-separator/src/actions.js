@@ -26,8 +26,8 @@ export const MESSAGES = {
 }
 
 // key: KeyboardEvent.key; modifiers: { metaKey, ctrlKey, altKey }; focusTag: document.activeElement.tagName.
-// Returns { type: 'apply', op, channel? } | { type: 'undo' } | { type: 'save' } | null (not ours).
-// x (export-all, step 11) and help keys (step 12) are not handled yet.
+// Returns { type: 'apply', op, channel? } | { type: 'undo' } | { type: 'save' } | { type: 'export' }
+// | null (not ours). Help keys (step 12) are not handled yet.
 export const keyAction = (key, modifiers = {}, focusTag = '') => {
   // Browser/OS shortcuts (Cmd+R, Ctrl+S, Alt+...) must reach the browser.
   if (modifiers.metaKey || modifiers.ctrlKey || modifiers.altKey) return null
@@ -37,6 +37,7 @@ export const keyAction = (key, modifiers = {}, focusTag = '') => {
   const k = key.toLowerCase()
   if (k === 'u') return { type: 'undo' }
   if (k === 's') return { type: 'save' }
+  if (k === 'x') return { type: 'export' }
   const mapped = OP_KEYS[k]
   return mapped ? { type: 'apply', ...mapped } : null
 }
@@ -53,6 +54,7 @@ export const settingsFor = (op, s, channel) => {
     case 'dither': return { type: s.ditherType, threshold: s.threshold }
     case 'patternDither': return { template: s.patternTemplate }
     case 'halftone': return { ...s.halftone }
+    case 'composite': return structuredClone(s.composite)
     default: throw new Error(`No settings for op: ${op}`)
   }
 }
@@ -60,9 +62,8 @@ export const settingsFor = (op, s, channel) => {
 export const entryFor = (action, s) => ({ op: action.op, settings: settingsFor(action.op, s, action.channel) })
 
 // After a settings change: [op, settings] pairs for history.edit(), one per chain entry,
-// each keeping its own channel. Ops without a settings mapping (composite, step 11) are skipped.
+// each keeping its own channel (composite takes the whole live composite panel).
 export const chainEdits = (chain, s) => chain
-  .filter((entry) => entry.op !== 'composite')
   .map((entry) => [entry.op, settingsFor(entry.op, s, entry.settings.channel)])
 
 // Re-derive every chain op's settings from the global settings, in place (history.edit, no push).

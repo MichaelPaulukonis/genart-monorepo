@@ -6,6 +6,7 @@ import { INKS } from './inks.js'
 import { OUTPUT_WIDTH, PATTERN_TEMPLATES, SAMPLES } from './config.js'
 import { DITHER_TYPES } from './dither.js'
 import { SHAPES } from './halftone.js'
+import { FAMILY_CHANNELS, switchFamily } from './composite.js'
 
 export const CUSTOM_INK = 'custom'
 
@@ -127,10 +128,11 @@ const listOf = (values, labels = {}) => values.map((v) => ({ text: labels[v] || 
 
 // settings: the sketch's live state.settings (read once to seed the panel).
 // applySettings(patch, { preview }): merge + re-edit chain + render. loadSample(name): reload source.
-// showStatus(message): non-error note. Returns { pane, update(chain), setSample(name|null) } - call
-// update after every render so the threshold slider's disabled state follows keys, undo and sample
-// loads; setSample(null) after a drop, setSample(previous) after a failed sample load.
-export const createControls = ({ settings, applySettings, loadSample, showStatus }) => {
+// showStatus(message): non-error note. applyComposite(): the composite folder's Apply button (the
+// sketch applies a composite entry, same as a key). Returns { pane, update(chain), setSample(name|null) }
+// - call update after every render so the threshold slider's disabled state follows keys, undo and
+// sample loads; setSample(null) after a drop, setSample(previous) after a failed sample load.
+export const createControls = ({ settings, applySettings, loadSample, showStatus, applyComposite }) => {
   const pane = new Pane({ title: 'color-separator' })
   const ui = {
     threshold: settings.threshold,
@@ -172,6 +174,89 @@ export const createControls = ({ settings, applySettings, loadSample, showStatus
     if (ui.patternTemplate !== settings.patternTemplate) sync(templateBinding, 'patternTemplate', settings.patternTemplate)
   })
 
+  // A preset list and a free colour field editing the same ink; each keeps the other in step.
+  // onInk(rgb, { preview }) gets a fresh [r,g,b].
+  const addInk = (folder, colorKey, presetKey, label, onInk) => {
+    const colorBinding = folder.addBinding(ui, colorKey, { label })
+    const presetBinding = folder.addBinding(ui, presetKey, { label: `${label} preset`, options: inkOptions() })
+    presetBinding.on('change', (ev) => {
+      if (syncing || ev.value === CUSTOM_INK) return
+      const { rgb } = INK_PRESETS.find((p) => p.key === ev.value)
+      sync(colorBinding, colorKey, toColor(rgb))
+      onInk([...rgb], {})
+    })
+    colorBinding.on('change', (ev) => {
+      if (syncing) return
+      const rgb = toRgb(ev.value)
+      sync(presetBinding, presetKey, presetKeyFor(rgb))
+      onInk(rgb, { preview: !ev.last })
+    })
+  }
+
+  // Composite (plan 07 step 11): family plus 4 fixed rows. The panel keeps its own working copy and
+  // pushes the whole composite object on every change (mergePatch replaces it wholesale).
+  // Apply starts a composite chain; later changes re-edit it through applySettings -> syncChain.
+  const addCompositeFolder = (folder) => {
+    let comp = structuredClone(settings.composite)
+    const pushComposite = (opts = {}) => push({ composite: structuredClone(comp) }, opts)
+    ui.compositeFamily = comp.family
+    const familyBinding = folder.addBinding(ui, 'compositeFamily', { label: 'family', options: listOf(['cmyk', 'rgb']) })
+    const rows = comp.rows.map((row, i) => {
+      const key = (name) => `composite${i}${name}`
+      ui[key('cmyk')] = FAMILY_CHANNELS.cmyk.includes(row.channel) ? row.channel : FAMILY_CHANNELS.cmyk[i]
+      ui[key('rgb')] = FAMILY_CHANNELS.rgb.includes(row.channel) ? row.channel : FAMILY_CHANNELS.rgb[i % 3]
+      ui[key('ink')] = toColor(row.ink)
+      ui[key('preset')] = presetKeyFor(row.ink)
+      ui[key('opacity')] = row.opacity
+      ui[key('on')] = row.enabled
+      const rowFolder = folder.addFolder({ title: `row ${i + 1}` })
+      const channels = {}
+      for (const family of ['cmyk', 'rgb']) {
+        channels[family] = rowFolder.addBinding(ui, key(family), { label: 'channel', options: listOf(FAMILY_CHANNELS[family]) })
+        channels[family].on('change', (ev) => {
+          if (syncing) return
+          comp.rows[i].channel = ev.value
+          pushComposite()
+        })
+      }
+      addInk(rowFolder, key('ink'), key('preset'), 'ink', (rgb, opts) => {
+        comp.rows[i].ink = rgb
+        pushComposite(opts)
+      })
+      rowFolder.addBinding(ui, key('opacity'), { min: 0, max: 1, step: 0.01 }).on('change', (ev) => {
+        if (syncing) return
+        comp.rows[i].opacity = ev.value
+        pushComposite({ preview: !ev.last })
+      })
+      rowFolder.addBinding(ui, key('on'), { label: 'enabled' }).on('change', (ev) => {
+        if (syncing) return
+        comp.rows[i].enabled = ev.value
+        pushComposite()
+      })
+      return { folder: rowFolder, channels, key }
+    })
+    // Show the active family's channel list; rgb has 3 channels, so row 4 is disabled there.
+    const showFamily = () => {
+      rows.forEach(({ folder: rowFolder, channels, key }, i) => {
+        channels.cmyk.hidden = comp.family !== 'cmyk'
+        channels.rgb.hidden = comp.family !== 'rgb'
+        rowFolder.disabled = i >= FAMILY_CHANNELS[comp.family].length
+        const binding = channels[comp.family]
+        if (comp.rows[i].channel !== ui[key(comp.family)] && i < FAMILY_CHANNELS[comp.family].length) {
+          sync(binding, key(comp.family), comp.rows[i].channel)
+        }
+      })
+    }
+    familyBinding.on('change', (ev) => {
+      if (syncing) return
+      comp = switchFamily(comp, ev.value)
+      showFamily()
+      pushComposite()
+    })
+    showFamily()
+    folder.addButton({ title: 'Apply composite' }).on('click', () => applyComposite())
+  }
+
   const thresholdBinding = bind(pane, 'threshold', { min: 0, max: 255, step: 1 }, (v) => ({ threshold: v }))
   bind(pane, 'ditherType', { label: 'dither (d)', options: listOf(DITHER_TYPES, DITHER_LABELS) }, (v) => ({ ditherType: v }))
   templateBinding = bind(pane, 'patternTemplate', { label: 'pattern (p)', options: listOf(PATTERN_TEMPLATES) },
@@ -180,27 +265,15 @@ export const createControls = ({ settings, applySettings, loadSample, showStatus
   const colour = pane.addFolder({ title: 'colour' })
   bind(colour, 'singleChannel', { label: 'channel (a)', options: listOf(['r', 'g', 'b']) }, (v) => ({ singleChannel: v }))
   bind(colour, 'targetColor', { label: 'target (e)' }, (v) => ({ targetColor: toRgb(v) }))
-  // Preset list and free colour field edit the same ink; each keeps the other in step.
-  const inkColorBinding = colour.addBinding(ui, 'ink', { label: 'ink' })
-  const presetBinding = colour.addBinding(ui, 'inkPreset', { label: 'ink preset', options: inkOptions() })
-  presetBinding.on('change', (ev) => {
-    if (syncing || ev.value === CUSTOM_INK) return
-    const { rgb } = INK_PRESETS.find((p) => p.key === ev.value)
-    sync(inkColorBinding, 'ink', toColor(rgb))
-    push({ ink: [...rgb] })
-  })
-  inkColorBinding.on('change', (ev) => {
-    if (syncing) return
-    const rgb = toRgb(ev.value)
-    sync(presetBinding, 'inkPreset', presetKeyFor(rgb))
-    push({ ink: rgb }, { preview: !ev.last })
-  })
+  addInk(colour, 'ink', 'inkPreset', 'ink', (rgb, opts) => push({ ink: rgb }, opts))
 
   const halftone = pane.addFolder({ title: 'halftone (h)' })
   bind(halftone, 'shape', { options: listOf(SHAPES) }, (v) => ({ halftone: { shape: v } }))
   bind(halftone, 'gridSize', { label: 'grid size', min: 3, max: 100, step: 1 }, (v) => ({ halftone: { gridSize: v } }))
   bind(halftone, 'angle', { label: 'angle deg', min: 0, max: 180, step: 1 }, (v) => ({ halftone: { angle: v } }))
   bind(halftone, 'snap', { label: 'snap to threshold' }, (v) => ({ halftone: { threshold: v } }))
+
+  addCompositeFolder(pane.addFolder({ title: 'composite', expanded: false }))
 
   const output = pane.addFolder({ title: 'output' })
   const widthBinding = output.addBinding(ui, 'outputWidth', { label: 'width px (longest side)', ...OUTPUT_WIDTH })

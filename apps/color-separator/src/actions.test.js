@@ -36,8 +36,13 @@ describe('keyAction', () => {
     expect(keyAction('C', NONE, 'BODY')).toEqual({ type: 'apply', op: 'cmyk', channel: 'c' })
   })
 
-  it('returns null for keys it does not own (x is step 11, help keys step 12)', () => {
-    for (const k of ['x', 'i', '?', 'Escape', 'q', 'Shift', 'ArrowLeft']) {
+  it('maps x to export-all', () => {
+    expect(keyAction('x', NONE, 'BODY')).toEqual({ type: 'export' })
+    expect(keyAction('X', NONE, 'BODY')).toEqual({ type: 'export' })
+  })
+
+  it('returns null for keys it does not own (help keys are step 12)', () => {
+    for (const k of ['i', '?', 'Escape', 'q', 'Shift', 'ArrowLeft']) {
       expect(keyAction(k, NONE, 'BODY')).toBeNull()
     }
   })
@@ -71,6 +76,15 @@ describe('settingsFor', () => {
     expect(settingsFor('dither', s)).toEqual({ type: 'none', threshold: 80 })
     expect(settingsFor('patternDither', s)).toEqual({ template: '4x36.png' })
     expect(settingsFor('halftone', s)).toEqual({ shape: 'circle', gridSize: 5, angle: 45, threshold: true })
+    expect(settingsFor('composite', s)).toEqual(CONFIG.composite)
+  })
+
+  it('returns a deep copy of the composite settings', () => {
+    const out = settingsFor('composite', s)
+    out.rows[0].ink[0] = 1
+    out.rows[1].opacity = 0
+    expect(s.composite.rows[0].ink[0]).not.toBe(1)
+    expect(s.composite.rows[1].opacity).toBe(1)
   })
 
   it('returns copies, never the live settings objects', () => {
@@ -108,6 +122,13 @@ describe('chainEdits', () => {
       ['dither', { type: 'bayer', threshold: 120 }],
       ['halftone', { shape: 'circle', gridSize: 5, angle: 15, threshold: true }]
     ])
+  })
+
+  it('re-derives a composite entry from the live composite settings', () => {
+    const s = structuredClone(CONFIG)
+    s.composite.family = 'rgb'
+    const chain = [{ op: 'composite', settings: structuredClone(CONFIG.composite) }]
+    expect(chainEdits(chain, s)).toEqual([['composite', s.composite]])
   })
 
   it('returns nothing for an empty chain', () => {

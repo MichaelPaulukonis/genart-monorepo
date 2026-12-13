@@ -9,6 +9,7 @@ import { createOps } from './ops.js'
 import { createHistory, replay } from './oplog.js'
 import { createRenderer } from './renderer.js'
 import { fromImage, flattenOnWhite } from './pixels.js'
+import { exportPlan, exportFilename, channelSource, tintResult, runExport } from './export-all.js'
 import { decodeTemplate } from './dither.js'
 
 // Filenames: color-sep.<stem>.<datestring>-NNNNNN.png. New datestring per source, so a
@@ -31,6 +32,7 @@ const sketch = (p) => {
   let ops = null
   let controls = null
   let sampleToken = 0 // newest source request (sample pick or drop) wins; older loads are dropped
+  let exporting = false // one export-all at a time
 
   // Display canvas: buffer aspect, fitted inside the window with a margin. Default pixel density,
   // so it stays sharp on Retina.
@@ -104,8 +106,51 @@ const sketch = (p) => {
     saveWithFallback(p, state.buffer, `${state.namer()}.png`)
   }
 
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  // x: one PNG per channel, each through the rest of the chain, at full output size, in its ink.
+  // Snapshot source, stem and chain first, so a drop or key mid-export doesn't mix images.
+  const exportAll = async () => {
+    if (!state.source || exporting) return
+    const { channels, rest } = exportPlan(state.history.current())
+    if (channels.length === 0) return showStatus('Export: no composite rows enabled')
+    exporting = true
+    const source = state.source
+    const stem = state.stem
+    const stamp = datestring()
+    const fromComposite = state.history.current()[0]?.op === 'composite'
+    const { threshold, outputWidth } = state.settings
+    const scale = outputScale(source.width, source.height, outputWidth)
+    const buffer = p.createGraphics(1, 1)
+    buffer.pixelDensity(1)
+    // Only a composite exports its own rows; anything else exports process C/M/Y/K plates.
+    showStatus(fromComposite
+      ? `Exporting ${channels.length} composite separations...`
+      : 'Exporting process C/M/Y/K plates (apply a composite to export its rows)...')
+    try {
+      const saved = await runExport(channels, {
+        exportOne: async (ch) => {
+          const result = tintResult(replay(channelSource(source, ch), rest, ops), ch.ink)
+          renderer.draw(buffer, result, { scale, ink: ch.ink, threshold })
+          await saveWithFallback(p, buffer, exportFilename(stem, stamp, ch.name))
+        },
+        sleep,
+        delayMs: CONFIG.EXPORT_DELAY_MS,
+        onError: (ch, err) => {
+          console.error(`color-separator: export of ${ch.name} failed`, err)
+          showStatus(`Export of ${ch.name} failed: ${err.message}`)
+        }
+      })
+      if (saved === channels.length) showStatus(`Exported ${saved} separations`)
+    } finally {
+      buffer.remove()
+      exporting = false
+    }
+  }
+
   const runAction = (action) => {
     if (action.type === 'save') return save()
+    if (action.type === 'export') return exportAll()
     if (!state.source) return
     if (action.type === 'undo') {
       state.history.undo()
@@ -199,7 +244,13 @@ const sketch = (p) => {
       console.error('color-separator: default image failed to load', sample.reason)
       showErrorMessage('Default image failed to load - drop an image')
     }
-    controls = createControls({ settings: state.settings, applySettings, loadSample, showStatus })
+    controls = createControls({
+      settings: state.settings,
+      applySettings,
+      loadSample,
+      showStatus,
+      applyComposite: () => { if (state.ready) runAction({ type: 'apply', op: 'composite' }) }
+    })
     controls.update(state.history.current())
     state.ready = true
     p.redraw()
