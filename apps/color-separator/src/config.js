@@ -27,6 +27,25 @@ export const PATTERN_TEMPLATES = [
   '6x42 LINES.png'
 ]
 
+// The sample-image dropdown: every file in public/images/ (config.test.js checks the list).
+export const SAMPLES = [
+  'small.cmyk.png',
+  'CMYK-Chart.png',
+  'CMYK_color_swatches.svg.png',
+  'Rain_blo.jpg',
+  'Rain_blo_1_cent_d.jpg',
+  'rain-blo06.jpg',
+  'black.square.jpeg',
+  "fire 'n ice08.jpg",
+  'groovy banana01.jpg',
+  'joe.cool.jpeg',
+  'nancy.bubblegum.jpg',
+  'nancy.bw.00.jpg',
+  'royal grape02.jpg',
+  'sluggo.mine.png',
+  'sour_sweets05.jpg'
+]
+
 // Display canvas inset from the window edges, in CSS px.
 export const DISPLAY_MARGIN = 40
 

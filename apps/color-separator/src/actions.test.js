@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { keyAction, settingsFor, entryFor, chainEdits, checkDrop, stemOf, dropMissingTemplate } from './actions.js'
+import { keyAction, settingsFor, entryFor, chainEdits, syncChain, checkDrop, stemOf, dropMissingTemplate } from './actions.js'
+import { createHistory } from './oplog.js'
 import { CONFIG } from './config.js'
 
 const NONE = { metaKey: false, ctrlKey: false, altKey: false }
@@ -162,5 +163,28 @@ describe('dropMissingTemplate', () => {
 
   it('leaves patches without a template alone', () => {
     expect(dropMissingTemplate({ threshold: 9 }, templates)).toEqual({ patch: { threshold: 9 }, missing: null })
+  })
+})
+
+describe('syncChain', () => {
+  it('re-edits every chain op from the global settings', () => {
+    const h = createHistory()
+    const s = structuredClone(CONFIG)
+    h.apply(entryFor({ op: 'cmyk', channel: 'c' }, s))
+    syncChain(h, { ...s, threshold: 120 })
+    expect(h.current()[0].settings).toEqual({ channel: 'c', threshold: 120 })
+  })
+
+  it('after undo, keeps the current settings rather than the pre-edit snapshot', () => {
+    const h = createHistory()
+    const s = structuredClone(CONFIG)
+    h.apply(entryFor({ op: 'cmyk', channel: 'm' }, s))
+    h.apply(entryFor({ op: 'dither' }, s))
+    s.threshold = 150 // slider moved after dither was applied
+    syncChain(h, s)
+    h.undo() // restores the snapshot taken before dither: cmyk at the old threshold 80
+    expect(h.current()[0].settings.threshold).toBe(CONFIG.threshold)
+    syncChain(h, s)
+    expect(h.current()).toEqual([{ op: 'cmyk', settings: { channel: 'm', threshold: 150 } }])
   })
 })

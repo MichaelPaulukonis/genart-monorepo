@@ -14,3 +14,10 @@ export const fitSize = (bufferW, bufferH, windowW, windowH, margin = 0) => {
 // Output pixels per source pixel, so the longest side comes out at `outputWidth`.
 // Clamping outputWidth to its bounds is the caller's job (step 10 control, with a status note).
 export const outputScale = (w, h, outputWidth) => outputWidth / Math.max(w, h)
+
+// Longest side while a slider is being dragged: halftone at full output width redraws every
+// cell per change and lags; the release event (Tweakpane `last`) renders at full width.
+export const PREVIEW_WIDTH = 1000
+
+export const renderWidth = (outputWidth, preview = false) =>
+  preview ? Math.min(outputWidth, PREVIEW_WIDTH) : outputWidth

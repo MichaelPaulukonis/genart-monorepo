@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fitSize, outputScale } from './layout.js'
+import { fitSize, outputScale, renderWidth, PREVIEW_WIDTH } from './layout.js'
 
 describe('fitSize', () => {
   it('fits a landscape buffer inside the window minus the margin on each side', () => {
@@ -27,5 +27,19 @@ describe('outputScale', () => {
 
   it('can scale down a large source', () => {
     expect(outputScale(4000, 3000, 2000)).toBe(0.5)
+  })
+})
+
+describe('renderWidth', () => {
+  it('uses the output width for a full render', () => {
+    expect(renderWidth(4000, false)).toBe(4000)
+  })
+
+  it('caps a drag preview at PREVIEW_WIDTH', () => {
+    expect(renderWidth(4000, true)).toBe(PREVIEW_WIDTH)
+  })
+
+  it('never upscales a preview past the output width', () => {
+    expect(renderWidth(600, true)).toBe(600)
   })
 })

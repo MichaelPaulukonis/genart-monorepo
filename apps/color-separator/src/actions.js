@@ -65,6 +65,13 @@ export const chainEdits = (chain, s) => chain
   .filter((entry) => entry.op !== 'composite')
   .map((entry) => [entry.op, settingsFor(entry.op, s, entry.settings.channel)])
 
+// Re-derive every chain op's settings from the global settings, in place (history.edit, no push).
+// Run after a settings change and after undo: undo restores a past chain snapshot whose settings
+// predate later control edits, but settings are global and undo only removes ops.
+export const syncChain = (history, s) => {
+  for (const [op, settings] of chainEdits(history.current(), s)) history.edit(op, settings)
+}
+
 // A settings patch must not select a template that failed to load (every replay would throw).
 // Returns { patch } without patternTemplate in that case, and the missing name (else null).
 export const dropMissingTemplate = (patch, templates) => {

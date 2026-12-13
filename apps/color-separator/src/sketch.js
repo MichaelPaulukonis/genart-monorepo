@@ -2,8 +2,9 @@ import p5 from 'p5'
 import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
 import { CONFIG, PATTERN_TEMPLATES, DISPLAY_MARGIN, sampleUrl, templateUrl } from './config.js'
 import { showStatus } from './status.js'
-import { keyAction, entryFor, chainEdits, checkDrop, stemOf, dropMissingTemplate, MESSAGES } from './actions.js'
-import { fitSize, outputScale } from './layout.js'
+import { keyAction, entryFor, syncChain, checkDrop, stemOf, dropMissingTemplate, MESSAGES } from './actions.js'
+import { fitSize, outputScale, renderWidth } from './layout.js'
+import { createControls } from './controls.js'
 import { createOps } from './ops.js'
 import { createHistory, replay } from './oplog.js'
 import { createRenderer } from './renderer.js'
@@ -28,6 +29,8 @@ const sketch = (p) => {
   }
   let renderer = null
   let ops = null
+  let controls = null
+  let sampleToken = 0 // newest source request (sample pick or drop) wins; older loads are dropped
 
   // Display canvas: buffer aspect, fitted inside the window with a margin. Default pixel density,
   // so it stays sharp on Retina.
@@ -37,11 +40,14 @@ const sketch = (p) => {
   }
 
   // Replay the chain from source, draw at output scale, show. Call after any change, never per frame.
-  const rerender = () => {
+  // preview: a slider is mid-drag - draw at a capped width; the release renders full size.
+  const rerender = ({ preview = false } = {}) => {
+    if (controls) controls.update(state.history.current())
     if (!state.source) return
     try {
       state.result = replay(state.source, state.history.current(), ops)
-      const scale = outputScale(state.source.width, state.source.height, state.settings.outputWidth)
+      const width = renderWidth(state.settings.outputWidth, preview)
+      const scale = outputScale(state.source.width, state.source.height, width)
       renderer.draw(state.buffer, state.result, {
         scale,
         ink: state.settings.ink,
@@ -55,19 +61,17 @@ const sketch = (p) => {
     p.redraw()
   }
 
-  // For controls (step 10): merge a settings patch (halftone merged one level deep), re-derive
-  // the settings of every op in the current chain via history.edit (no history push), replay.
-  // Controls that mutate state.settings in place can call it with no patch.
-  const applySettings = (input = {}) => {
+  // For controls (step 10, rAF-coalesced there): merge a settings patch (halftone merged one level
+  // deep), re-derive the settings of every op in the current chain via history.edit (no history
+  // push), replay. opts.preview is passed to rerender.
+  const applySettings = (input = {}, opts = {}) => {
     const { patch, missing } = dropMissingTemplate(input, state.templates)
     if (missing) showStatus(MESSAGES.templateMissing(missing))
     const { halftone, ...rest } = patch
     Object.assign(state.settings, rest)
     if (halftone) Object.assign(state.settings.halftone, halftone)
-    for (const [op, settings] of chainEdits(state.history.current(), state.settings)) {
-      state.history.edit(op, settings)
-    }
-    rerender()
+    syncChain(state.history, state.settings)
+    rerender(opts)
   }
 
   const setSource = (img, fileName) => {
@@ -77,6 +81,22 @@ const sketch = (p) => {
     state.namer = namerFor(state.stem)
     state.history.clear()
     rerender()
+  }
+
+  // Sample-image dropdown: same path as the startup sample (flatten, clear history).
+  const loadSample = async (name) => {
+    const token = ++sampleToken
+    const previous = state.settings.sample
+    try {
+      const img = await p.loadImage(sampleUrl(name))
+      if (token !== sampleToken) return
+      state.settings.sample = name
+      setSource(img, name)
+    } catch (err) {
+      console.error(`color-separator: sample ${name} failed to load`, err)
+      showErrorMessage(`Could not load ${name}`)
+      if (token === sampleToken && controls) controls.setSample(previous)
+    }
   }
 
   const save = () => {
@@ -89,6 +109,8 @@ const sketch = (p) => {
     if (!state.source) return
     if (action.type === 'undo') {
       state.history.undo()
+      // The restored snapshot holds pre-edit settings; the panel shows the current ones.
+      syncChain(state.history, state.settings)
       return rerender()
     }
     if (action.op === 'patternDither' && !state.templates[state.settings.patternTemplate]) {
@@ -115,10 +137,15 @@ const sketch = (p) => {
       if (check.message) showStatus(check.message)
       return
     }
+    const token = ++sampleToken // cancels any in-flight sample load
     const url = URL.createObjectURL(file)
     try {
       // p5 2.x: loadImage returns a promise
-      setSource(await p.loadImage(url), file.name)
+      const img = await p.loadImage(url)
+      if (token !== sampleToken) return
+      state.settings.sample = null
+      setSource(img, file.name)
+      if (controls) controls.setSample(null)
     } catch (err) {
       console.error('color-separator: dropped image failed to load', err)
       showErrorMessage(`Could not load ${file.name}`)
@@ -172,6 +199,8 @@ const sketch = (p) => {
       console.error('color-separator: default image failed to load', sample.reason)
       showErrorMessage('Default image failed to load - drop an image')
     }
+    controls = createControls({ settings: state.settings, applySettings, loadSample, showStatus })
+    controls.update(state.history.current())
     state.ready = true
     p.redraw()
   }
@@ -197,8 +226,8 @@ const sketch = (p) => {
     p.redraw()
   }
 
-  // Debug/test handle; step 10 wires controls to applySettings.
-  p.colorSep = { CONFIG, state, rerender, applySettings }
+  // Debug/test handle.
+  p.colorSep = { CONFIG, state, rerender, applySettings, loadSample }
 }
 
 new p5(sketch) // eslint-disable-line no-new
