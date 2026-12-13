@@ -1,0 +1,82 @@
+{
+  "name": "color-separator",
+  "version": "1.0.65",
+  "description": "Color channel separations and other tools, using p5js",
+  "main_orig": "index.html/sketch.js",
+  "main": "src/index.js",
+  "engines": {
+    "node": "14.16.1"
+  },
+  "scripts": {
+    "serve": "nuxt",
+    "dev": "nuxt",
+    "build": "nuxt build",
+    "start": "nuxt start",
+    "generate": "nuxt generate",
+    "clean": "rm -rf dist",
+    "deploy": "gh-pages -t -d dist",
+    "bump": "npm version patch",
+    "publish": "npm run bump && DEPLOY_ENV=GH_PAGES npm run generate && npm run deploy",
+    "lint:fix": "standard --fix",
+    "lint": "standard",
+    "open": "open https://michaelpaulukonis.github.io/color-separator/",
+    "reset": "rm -rf node_modules package-lock.json && npm i"
+  },
+  "lint-staged": {
+    "*.{js,vue}": "standard"
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "npm run lint:fix"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MichaelPaulukonis/color-separator.git"
+  },
+  "keywords": [
+    "p5",
+    "color"
+  ],
+  "author": "Michael J. Paulukonis",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/MichaelPaulukonis/color-separator/issues"
+  },
+  "homepage": "https://github.com/MichaelPaulukonis/color-separator#readme",
+  "dependencies": {
+    "@cyrilf/vue-dat-gui": "^0.3.0",
+    "@nuxtjs/style-resources": "^1.0.0",
+    "color-convert": "^2.0.1",
+    "color-name-list": "^8.29.0",
+    "file-saver": "^2.0.5",
+    "nuxt": "^2.15.8",
+    "p5": "^1.7.0",
+    "ramda": "^0.26.1",
+    "sass-loader": "^10.4.1",
+    "vue-js-modal": "^1.3.31"
+  },
+  "devDependencies": {
+    "@babel/eslint-parser": "^7.15.8",
+    "@nuxtjs/eslint-config": "^6.0.1",
+    "@nuxtjs/eslint-module": "^3.0.2",
+    "babel-eslint": "^10.1.0",
+    "eslint": "^7.25.0",
+    "eslint-config-p5js": "^1.1.0",
+    "eslint-config-standard": "^16.0.3",
+    "gh-pages": "^2.1.1",
+    "husky": "^3.0.9",
+    "node-sass": "^8.0.0",
+    "open": "^7.0.0",
+    "pug": "^3.0.1",
+    "pug-plain-loader": "^1.0.0",
+    "standard": "^16.0.3"
+  },
+  "standard": {
+    "plugins": [],
+    "parser": "babel-eslint",
+    "ignore": [
+      "/study/"
+    ]
+  }
+}
