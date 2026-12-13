@@ -21,6 +21,8 @@ export const createHistory = ({ cap = 20 } = {}) => {
     const fromSource = FROM_SOURCE.includes(entry.op)
     if (!fromSource && !CHAINED.includes(entry.op)) throw new Error(`Unknown op: ${entry.op}`)
     if (!fromSource && endsInHalftone(chain)) return { ok: false, reason: 'after-halftone' }
+    // One of each chained op per chain: edit() (and the sketch's chainEdits) address ops by name.
+    if (!fromSource && chain.some((e) => e.op === entry.op)) return { ok: false, reason: 'already-in-chain' }
 
     past.push(copyChain(chain))
     if (past.length > cap) past.shift()

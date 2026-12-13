@@ -68,6 +68,8 @@ export const createRenderer = (p) => {
     } else {
       // Set after the resize: resizing can reset canvas state. Nearest-neighbour keeps dithers crisp.
       buffer.noSmooth()
+      // Clear first: a same-size buffer is not reset, so a transparent source would show the last render.
+      buffer.background(255)
       scratch = toImage(p, pixels, scratch)
       buffer.image(scratch, 0, 0, buffer.width, buffer.height)
     }

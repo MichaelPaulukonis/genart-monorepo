@@ -95,6 +95,14 @@ describe('createRenderer', () => {
       expect(Array.from(img.pixels.slice(0, 4))).toEqual([128, 128, 128, 255])
     })
 
+    it('clears to white before drawing, even when the size is unchanged (transparent sources)', () => {
+      const buffer = makeBuffer(8, 4)
+      createRenderer(makeP()).draw(buffer, { pixels: GREY, halftone: null }, { scale: 2 })
+      const n = names(buffer)
+      expect(named(buffer, 'background')).toEqual([['background', 255]])
+      expect(n.indexOf('background')).toBeLessThan(n.indexOf('image'))
+    })
+
     it('reuses the scratch image while dimensions match, recreates when they change', () => {
       const p = makeP()
       const renderer = createRenderer(p)

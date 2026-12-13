@@ -10,6 +10,14 @@
       /* Centre the fitted display canvas; Tweakpane and error toasts are position: fixed so unaffected. */
       body { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; }
       canvas { display: block; }
+      /* Non-error status notes (src/status.js); errors use p5-utils' red toast. */
+      #status {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8); color: #eee; padding: 8px 16px; border-radius: 5px;
+        font: 14px sans-serif; z-index: 1000; pointer-events: none;
+        opacity: 0; transition: opacity 0.3s ease-in-out;
+      }
+      #status.visible { opacity: 1; }
     </style>
   </head>
   <body>

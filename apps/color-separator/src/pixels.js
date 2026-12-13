@@ -41,6 +41,21 @@ export const pixelsToMask = (px) => {
   return { width, height, data: out }
 }
 
+// Composite over white paper, fully opaque. Applied once to each loaded source, so every op
+// (halftone, dither, pattern) treats transparency as paper. Saves have no transparency.
+export const flattenOnWhite = (px) => {
+  const { width, height, data } = px
+  const out = new Uint8ClampedArray(data.length)
+  for (let o = 0; o < data.length; o += 4) {
+    const a = data[o + 3] / 255
+    out[o] = data[o] * a + 255 * (1 - a)
+    out[o + 1] = data[o + 1] * a + 255 * (1 - a)
+    out[o + 2] = data[o + 2] * a + 255 * (1 - a)
+    out[o + 3] = 255
+  }
+  return { width, height, data: out }
+}
+
 // p5 boundary. Images are assumed density 1 (p5.Image always is; set pixelDensity(1) on Graphics).
 export const fromImage = (img) => {
   img.loadPixels()

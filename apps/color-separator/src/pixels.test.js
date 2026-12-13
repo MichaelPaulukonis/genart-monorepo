@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { create, clone, luma, maskToPixels, pixelsToMask, fromImage, toImage } from './pixels.js'
+import { create, clone, luma, maskToPixels, pixelsToMask, fromImage, toImage, flattenOnWhite } from './pixels.js'
 
 const px = (p, x, y) => Array.from(p.data.slice((y * p.width + x) * 4, (y * p.width + x) * 4 + 4))
 
@@ -131,5 +131,26 @@ describe('p5 boundary', () => {
     const made = toImage(fakeP5(), p, other)
     expect(made).not.toBe(other)
     expect(made.width).toBe(2)
+  })
+})
+
+describe('flattenOnWhite', () => {
+  it('composites over white and makes every pixel opaque', () => {
+    const p = create(4, 1)
+    p.data.set([0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 128, 200, 100, 50, 51])
+    const out = flattenOnWhite(p)
+    expect(px(out, 0, 0)).toEqual([255, 255, 255, 255]) // transparent black -> paper
+    expect(px(out, 1, 0)).toEqual([0, 0, 0, 255]) // opaque unchanged
+    expect(px(out, 2, 0)).toEqual([127, 127, 127, 255]) // half black over white
+    // 200*0.2 + 255*0.8 = 244, 100*0.2 + 204 = 224, 50*0.2 + 204 = 214
+    expect(px(out, 3, 0)).toEqual([244, 224, 214, 255])
+  })
+
+  it('returns a new buffer, leaving the input untouched', () => {
+    const p = create(1, 1, [0, 0, 0, 0])
+    const out = flattenOnWhite(p)
+    expect(out.data).not.toBe(p.data)
+    expect(px(p, 0, 0)).toEqual([0, 0, 0, 0])
+    expect([out.width, out.height]).toEqual([1, 1])
   })
 })

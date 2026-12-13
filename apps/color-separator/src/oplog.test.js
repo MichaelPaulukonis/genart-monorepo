@@ -111,6 +111,35 @@ describe('createHistory', () => {
     expect(ops(hist.current())).toEqual(['cmyk'])
   })
 
+  it('a chained op already in the chain is refused and leaves the chain unchanged', () => {
+    const hist = createHistory()
+    hist.apply(c)
+    hist.apply(d)
+    expect(hist.apply(d)).toEqual({ ok: false, reason: 'already-in-chain' })
+    expect(ops(hist.current())).toEqual(['cmyk', 'dither'])
+    expect(hist.apply({ op: 'patternDither', settings: {} })).toEqual({ ok: true })
+    expect(hist.apply({ op: 'patternDither', settings: {} })).toEqual({ ok: false, reason: 'already-in-chain' })
+    // refusal pushes no history: one undo drops patternDither
+    hist.undo()
+    expect(ops(hist.current())).toEqual(['cmyk', 'dither'])
+  })
+
+  it('a from-source op still starts a new chain, so the chained op can be applied again', () => {
+    const hist = createHistory()
+    hist.apply(c)
+    hist.apply(d)
+    hist.apply(m)
+    expect(hist.apply(d)).toEqual({ ok: true })
+    expect(ops(hist.current())).toEqual(['cmyk', 'dither'])
+  })
+
+  it('halftone after halftone reports after-halftone', () => {
+    const hist = createHistory()
+    hist.apply(c)
+    hist.apply(h)
+    expect(hist.apply(h)).toEqual({ ok: false, reason: 'after-halftone' })
+  })
+
   it('a from-source op after halftone starts a new chain', () => {
     const hist = createHistory()
     hist.apply(c)
