@@ -27,17 +27,19 @@ export const MESSAGES = {
 
 // key: KeyboardEvent.key; modifiers: { metaKey, ctrlKey, altKey }; focusTag: document.activeElement.tagName.
 // Returns { type: 'apply', op, channel? } | { type: 'undo' } | { type: 'save' } | { type: 'export' }
-// | null (not ours). Help keys (step 12) are not handled yet.
+// | { type: 'help' } | null (not ours).
 export const keyAction = (key, modifiers = {}, focusTag = '') => {
   // Browser/OS shortcuts (Cmd+R, Ctrl+S, Alt+...) must reach the browser.
   if (modifiers.metaKey || modifiers.ctrlKey || modifiers.altKey) return null
   // Don't hijack typing in Tweakpane fields.
   if (FORM_TAGS.includes(String(focusTag).toUpperCase())) return null
+  if (key === 'Escape' || key === '?') return { type: 'help' }
   if (typeof key !== 'string' || key.length !== 1) return null
   const k = key.toLowerCase()
   if (k === 'u') return { type: 'undo' }
   if (k === 's') return { type: 'save' }
   if (k === 'x') return { type: 'export' }
+  if (k === 'i') return { type: 'help' }
   const mapped = OP_KEYS[k]
   return mapped ? { type: 'apply', ...mapped } : null
 }

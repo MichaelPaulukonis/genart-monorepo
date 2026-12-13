@@ -41,8 +41,18 @@ describe('keyAction', () => {
     expect(keyAction('X', NONE, 'BODY')).toEqual({ type: 'export' })
   })
 
-  it('returns null for keys it does not own (help keys are step 12)', () => {
-    for (const k of ['i', '?', 'Escape', 'q', 'Shift', 'ArrowLeft']) {
+  it('maps i, I, ? and Escape to help', () => {
+    for (const k of ['i', 'I', '?', 'Escape']) {
+      expect(keyAction(k, NONE, 'BODY')).toEqual({ type: 'help' })
+    }
+  })
+
+  it('leaves Escape alone while typing in a form field', () => {
+    expect(keyAction('Escape', NONE, 'INPUT')).toBeNull()
+  })
+
+  it('returns null for keys it does not own', () => {
+    for (const k of ['q', 'Shift', 'ArrowLeft', 'Enter']) {
       expect(keyAction(k, NONE, 'BODY')).toBeNull()
     }
   })

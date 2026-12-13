@@ -1,4 +1,5 @@
 import p5 from 'p5'
+import '../css/infobox.css'
 import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
 import { CONFIG, PATTERN_TEMPLATES, DISPLAY_MARGIN, sampleUrl, templateUrl } from './config.js'
 import { showStatus } from './status.js'
@@ -11,6 +12,7 @@ import { createRenderer } from './renderer.js'
 import { fromImage, flattenOnWhite } from './pixels.js'
 import { exportPlan, exportFilename, channelSource, tintResult, runExport } from './export-all.js'
 import { decodeTemplate } from './dither.js'
+import { createInfoBox } from './infobox.js'
 
 // Filenames: color-sep.<stem>.<datestring>-NNNNNN.png. New datestring per source, so a
 // reload or a new drop never overwrites earlier saves.
@@ -33,6 +35,7 @@ const sketch = (p) => {
   let controls = null
   let sampleToken = 0 // newest source request (sample pick or drop) wins; older loads are dropped
   let exporting = false // one export-all at a time
+  const infoBox = createInfoBox(document.getElementById('info-box'))
 
   // Display canvas: buffer aspect, fitted inside the window with a margin. Default pixel density,
   // so it stays sharp on Retina.
@@ -170,10 +173,13 @@ const sketch = (p) => {
 
   const onKeyDown = (e) => {
     // Held keys auto-repeat; one press = one op.
-    if (!state.ready || e.repeat) return
+    if (e.repeat) return
     const focusTag = document.activeElement ? document.activeElement.tagName : ''
     const action = keyAction(e.key, e, focusTag)
-    if (action) runAction(action)
+    if (!action) return
+    // Help works while loading too.
+    if (action.type === 'help') return infoBox.toggle()
+    if (state.ready) runAction(action)
   }
 
   const loadDroppedFile = async (file) => {
