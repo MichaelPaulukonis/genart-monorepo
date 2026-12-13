@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="favicon.ico" />
+    <title>color-separator</title>
+    <style>
+      html, body { margin: 0; padding: 0; overflow: hidden; background: #222; }
+      /* Centre the fitted display canvas; Tweakpane and error toasts are position: fixed so unaffected. */
+      body { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; }
+      canvas { display: block; }
+      /* Non-error status notes (src/status.js); errors use p5-utils' red toast. */
+      #status {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8); color: #eee; padding: 8px 16px; border-radius: 5px;
+        font: 14px sans-serif; z-index: 1000; pointer-events: none;
+        opacity: 0; transition: opacity 0.3s ease-in-out;
+      }
+      #status.visible { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <!-- App title lives in HTML, never drawn on the canvas. -->
+    <div id="app-title">C O L O R &nbsp; S E P A R A T O R<small>press i for help</small></div>
+    <div id="info-box" class="info-box hidden">
+      <h1>C O L O R &nbsp; S E P A R A T O R</h1>
+      <h3>split an image into ink separations</h3>
+      <p>
+        Drop an image anywhere on the page, or pick a sample in the panel. Settings in the panel
+        re-render the current result live.
+      </p>
+      <ul>
+        <li>
+          <strong>From-source</strong> keys (<kbd>r</kbd> <kbd>g</kbd> <kbd>b</kbd> <kbd>c</kbd>
+          <kbd>m</kbd> <kbd>y</kbd> <kbd>k</kbd> <kbd>o</kbd> <kbd>a</kbd> <kbd>e</kbd>, and
+          the Composite panel's Apply) start over from the original image.
+        </li>
+        <li>
+          <strong>Chained</strong> keys (<kbd>d</kbd> <kbd>p</kbd> <kbd>h</kbd>) work on the
+          current result. Each applies once per chain. Halftone is always the last step:
+          undo it before dithering.
+        </li>
+        <li>
+          <strong>Composite</strong> (panel): pick CMYK or RGB and up to four channels, each in
+          its own ink and opacity, overprinted on white.
+        </li>
+        <li>
+          <strong>Export all</strong> (<kbd>x</kbd>) saves one PNG per separation (the composite's
+          rows, else C/M/Y/K), each run through the rest of the chain. With halftone, each plate
+          is screened on its own, so the files can differ from the merged preview.
+        </li>
+      </ul>
+      <h4>Keys</h4>
+      <ul class="keys">
+        <li><kbd>r</kbd> <kbd>g</kbd> <kbd>b</kbd> - RGB channel</li>
+        <li><kbd>c</kbd> <kbd>m</kbd> <kbd>y</kbd> <kbd>k</kbd> - CMYK channel</li>
+        <li><kbd>o</kbd> - original image</li>
+        <li><kbd>a</kbd> - single channel in the chosen ink</li>
+        <li><kbd>e</kbd> - target colour</li>
+        <li><kbd>d</kbd> - dither (chained)</li>
+        <li><kbd>p</kbd> - pattern dither (chained)</li>
+        <li><kbd>h</kbd> - halftone (chained, last step)</li>
+        <li><kbd>u</kbd> - undo</li>
+        <li><kbd>s</kbd> - save the current result at output size</li>
+        <li><kbd>x</kbd> - export all separations</li>
+        <li><kbd>i</kbd> <kbd>?</kbd> <kbd>Esc</kbd> - toggle this help</li>
+      </ul>
+      <p>
+        Code at
+        <a href="https://github.com/MichaelPaulukonis/color-separator" target="_blank" rel="noopener"
+          >github.com/MichaelPaulukonis/color-separator</a>.
+        More projects at
+        <a href="https://michaelpaulukonis.github.io/" target="_blank" rel="noopener"
+          >michaelpaulukonis.github.io</a>.
+      </p>
+      <div class="version-info"><span id="version-display"></span></div>
+      <button id="close-info-box" type="button">Close</button>
+    </div>
+    <div id="status"></div>
+    <script type="module" src="/src/sketch.js"></script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "name": "color-separator",
+  "sourceRoot": "apps/color-separator/src",
+  "projectType": "application",
+  "targets": {
+    "dev": {
+      "executor": "@nx/vite:dev-server",
+      "options": {
+        "buildTarget": "color-separator:build",
+        "port": 5181
+      }
+    },
+    "build": {
+      "executor": "@nx/vite:build",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/color-separator",
+        "configFile": "apps/color-separator/vite.config.js"
+      }
+    },
+    "preview": {
+      "executor": "@nx/vite:preview-server",
+      "options": {
+        "buildTarget": "color-separator:build",
+        "port": 4181
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest --run --passWithNoTests",
+        "cwd": "apps/color-separator"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": ["apps/color-separator/**/*.{js,jsx}"]
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "DEPLOY_ENV=GH_PAGES pnpm nx build color-separator --skip-nx-cache && npx gh-pages -d dist/apps/color-separator --repo https://github.com/michaelpaulukonis/color-separator.git"
+      }
+    }
+  }
+}

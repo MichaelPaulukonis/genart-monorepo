@@ -37,10 +37,10 @@ This repo opts into `team-maintainer` for commits: agents may close beads, commi
 
 ## Project
 
-Generative art / creative coding monorepo: independent p5.js apps sharing libs and build tooling.
+Generative art / creative coding monorepo: independent p5.js apps sharing libs and build tooling. Importing an old standalone repo: `docs/guides/importing-standalone-apps.md`.
 
 - **Monorepo**: Nx + pnpm workspaces. **Build**: Vite. **Tests**: Vitest (unit), Playwright (E2E).
-- **Creative coding**: p5.js (new/migrated apps use p5 2.x) via p5js-wrapper.
+- **Creative coding**: p5.js (new/migrated apps use p5 2.x as a direct `p5@^2` dependency; older apps use p5js-wrapper).
 - **Language**: JavaScript or TypeScript per app - respect the existing choice.
 - **Lint**: ESLint + StandardJS + eslint-plugin-p5js (may be outdated; modernize when issues arise).
 
@@ -53,7 +53,8 @@ apps/                     dev port
   dragline/               5177
   monochromifier/         5178
   aggressive-text-waves/  5179
-  dottr/                  5180   (new apps: 5181+)
+  dottr/                  5180
+  color-separator/        5181   (new apps: 5182+)
 libs/   p5-utils, color-palettes, version-display, version-utils  (@genart/<name>)
 docs/   architecture/ guides/ plans/ deployment/ troubleshooting/
 tools/  scripts/
@@ -83,6 +84,7 @@ Feature work and architectural changes need a plan file before code (exceptions:
 1. Check `docs/plans/` for a relevant plan. If one exists, ask whether to update it, create a new one, or proceed without; if none, ask whether to create one. Honor the choice.
 2. Name: `NN.semantic-name.md`. Sections: Problem Statement, Requirements, Technical Approach, Implementation Steps, Testing Strategy, Risks & Mitigation, Dependencies.
 3. Turn the steps into beads: an epic plus child tasks (`bd create ... --parent <epic>`), labelled per Beads Conventions. Add, never delete, existing beads.
+   - If steps go to separate subagents, add a Contracts section (signatures, data shapes, defaults): each agent knows only the plan and spec.
 4. When all its beads close: annotate the plan as complete and `git mv` it to `docs/plans/completed/`.
 
 ## Commit Workflow

@@ -95,6 +95,18 @@ p.draw = () => {
 
 This allows display-only changes (toggling overlays, outlines) to call `render()` directly while paused without advancing simulation state. Step mode calls `update(); render()` explicitly instead of `p.redraw()`.
 
+## Image-Processing Apps (dottr, color-separator)
+
+These apps don't use `createOffscreenCanvas`: the buffer is sized from the source image and a user-chosen output width, and the display canvas is refit to the window. Lessons from porting them to p5 2.x:
+
+- **Buffer at `pixelDensity(1)`, display canvas at default density.** On Retina a default-density buffer has a 2x backing store, so saves come out 2x upscaled and `pixels` no longer map 1:1 to your arrays. Leave the display canvas alone so it stays sharp.
+- **Re-assert density after resize, but only when it differs.** `buffer.pixelDensity(n)` itself resizes and clears the canvas, so guard it: `if (buffer.pixelDensity() !== 1) buffer.pixelDensity(1)`.
+- **`noSmooth()` is lost on `resizeCanvas`.** Resizing resets canvas state; call `noSmooth()` after every resize, before drawing, or upscaled dithers go blurry. Same for the display canvas when blitting: `noSmooth()` for pixel results, `smooth()` for vector-drawn ones.
+- **A same-size buffer is not cleared.** Only an actual resize resets it, so call `background()` before drawing, or a transparent source shows the previous render.
+- **Redraw vector output at output scale; don't upscale pixels.** color-separator's halftone is drawn into the buffer at `gridSize * scale` (black shapes, then threshold, then tint) instead of halftoning at source size and scaling the image up. Dots stay clean-edged at 6000px. Thresholding before tinting matters: snapping shapes already drawn in a light ink (yellow) would erase them.
+- **Compute in source space, multiply by one scale.** dottr's grid is in source pixels; every position and size is multiplied by `outputWidth / sourceWidth`, so changing output width changes resolution only, never the look.
+- **Cap output size** (6000px longest side) to stay under browser canvas limits.
+
 ## Example: aggressive-text-waves
 
 `apps/aggressive-text-waves/src/sketch.js` is the reference implementation:
@@ -110,3 +122,5 @@ This allows display-only changes (toggling overlays, outlines) to call `render()
 | App | Output Size | Display Size | Scale |
 |-----|-------------|--------------|-------|
 | aggressive-text-waves | 2000×2000 | 800×800 | 2.5× |
+| dottr | output width 500-6000 (default 2000), height from source aspect | fit to window | variable |
+| color-separator | longest side 500-6000 (default 2000) | fit to window, inset 40px | variable |
