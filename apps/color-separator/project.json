@@ -38,6 +38,12 @@
       "options": {
         "lintFilePatterns": ["apps/color-separator/**/*.{js,jsx}"]
       }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "DEPLOY_ENV=GH_PAGES pnpm nx build color-separator --skip-nx-cache && npx gh-pages -d dist/apps/color-separator --repo https://github.com/michaelpaulukonis/color-separator.git"
+      }
     }
   }
 }

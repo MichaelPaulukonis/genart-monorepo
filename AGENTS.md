@@ -53,7 +53,8 @@ apps/                     dev port
   dragline/               5177
   monochromifier/         5178
   aggressive-text-waves/  5179
-  dottr/                  5180   (new apps: 5181+)
+  dottr/                  5180
+  color-separator/        5181   (new apps: 5182+)
 libs/   p5-utils, color-palettes, version-display, version-utils  (@genart/<name>)
 docs/   architecture/ guides/ plans/ deployment/ troubleshooting/
 tools/  scripts/
