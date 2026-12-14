@@ -1,8 +1,12 @@
 import p5 from 'p5'
 import { Pane } from 'tweakpane'
+import '../../../libs/version-display/version-display.css'
+import '../css/infobox.css'
 import { createFilenamer, datestring, saveWithFallback, showErrorMessage } from '@genart/p5-utils'
 import { renderDots } from './renderer.js'
+import { fitSize, DISPLAY_MARGIN } from './layout.js'
 import { applyKey, hasModifier, imageBaseName, debounce, MODES, BACKGROUNDS, KEY_HELP } from './controls.js'
+import { createInfoBox, renderKeyList } from './infobox.js'
 
 // Relative URL so it resolves under any deploy base path.
 const DEFAULT_IMAGE = 'ciltone.jpeg'
@@ -40,14 +44,16 @@ const sketch = (p) => {
     settings: { ...CONFIG },
     namer: namerFor(imageBaseName(DEFAULT_IMAGE))
   }
+  const infoBox = createInfoBox(document.getElementById('info-box'))
+  renderKeyList(document.getElementById('info-keys'), KEY_HELP)
+  // eslint-disable-next-line no-undef -- __APP_VERSION__ is injected by vite.config.js `define`
+  document.getElementById('version-display').textContent = `v${__APP_VERSION__}`
 
-  // Display canvas: buffer aspect, fitted to the window. Keeps default pixel density so it's sharp on Retina.
+  // Display canvas: buffer aspect, fitted inside the window with a margin. Default pixel density,
+  // so it stays sharp on Retina.
   const fitDisplay = () => {
-    const { width: bw, height: bh } = state.buffer
-    const scale = Math.min(p.windowWidth / bw, p.windowHeight / bh)
-    const w = Math.max(1, Math.floor(bw * scale))
-    const h = Math.max(1, Math.floor(bh * scale))
-    if (w !== p.width || h !== p.height) p.resizeCanvas(w, h, true)
+    const { width, height } = fitSize(state.buffer.width, state.buffer.height, p.windowWidth, p.windowHeight, DISPLAY_MARGIN)
+    if (width !== p.width || height !== p.height) p.resizeCanvas(width, height, true)
   }
 
   // Re-render the dots into the buffer. Call after any image or settings change - never per frame.
@@ -101,6 +107,7 @@ const sketch = (p) => {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
     const result = applyKey(e.key, state.settings, CONFIG)
     if (result === 'save') save()
+    else if (result === 'help') infoBox.toggle()
     else if (result === 'changed') {
       state.pane.refresh()
       scheduleRerender()

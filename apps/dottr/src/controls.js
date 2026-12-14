@@ -4,22 +4,28 @@ export const MODES = ['centre', 'brightest', 'average']
 
 export const BACKGROUNDS = { black: '#000', white: '#fff' }
 
-// Shown in the Tweakpane help folder; order is display order.
+// Single source for the key list: shown in the Tweakpane help folder and the help dialog (#info-box).
+// Order is display order. A label with spaces lists several keys for one action.
 export const KEY_HELP = [
   ['s', 'save PNG (full res)'],
   ['b', 'toggle background'],
   ['f', 'cycle sampling mode'],
   ['1', 'toggle squares'],
   ['2', 'toggle circles'],
-  ['d', 'reset to defaults']
+  ['d', 'reset to defaults'],
+  ['i ? Esc', 'toggle this help']
 ]
 
 // Browser/OS shortcuts (Cmd+R, Ctrl+W, Alt+...) must reach the browser.
 export const hasModifier = (e) => Boolean(e.metaKey || e.ctrlKey || e.altKey)
 
-// Mutates `settings` for the given key. Returns 'save', 'changed', or null (key not ours).
+// Mutates `settings` for the given key. Returns 'save', 'help', 'changed', or null (key not ours).
 export function applyKey (key, settings, defaults) {
   switch (key.toLowerCase()) {
+    case 'i':
+    case '?':
+    case 'escape':
+      return 'help'
     case 's':
       return 'save'
     case 'b':

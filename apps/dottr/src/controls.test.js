@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { applyKey, hasModifier, imageBaseName, debounce, MODES } from './controls.js'
+import { applyKey, hasModifier, imageBaseName, debounce, MODES, KEY_HELP } from './controls.js'
 
 const DEFAULTS = {
   cellsAcross: 40,
@@ -54,11 +54,33 @@ describe('applyKey', () => {
     expect(s).toEqual(DEFAULTS)
   })
 
+  it('maps i, I, ? and Escape to help without touching settings', () => {
+    const s = { ...DEFAULTS }
+    for (const k of ['i', 'I', '?', 'Escape']) expect(applyKey(k, s, DEFAULTS)).toBe('help')
+    expect(s).toEqual(DEFAULTS)
+  })
+
   it('returns null for keys it does not own', () => {
     const s = { ...DEFAULTS }
     expect(applyKey('x', s, DEFAULTS)).toBe(null)
     expect(applyKey('Shift', s, DEFAULTS)).toBe(null)
     expect(s).toEqual(DEFAULTS)
+  })
+})
+
+describe('KEY_HELP', () => {
+  // Keeps the help (dialog + Tweakpane) honest: every listed key does something, and every
+  // single-character key applyKey owns is listed.
+  const listed = KEY_HELP.flatMap(([keys]) => keys.split(' ').map((k) => (k === 'Esc' ? 'Escape' : k)))
+
+  it('lists only keys applyKey handles', () => {
+    for (const k of listed) expect(applyKey(k, { ...DEFAULTS }, DEFAULTS)).not.toBe(null)
+  })
+
+  it('lists every printable key applyKey handles', () => {
+    const printable = ' abcdefghijklmnopqrstuvwxyz0123456789`-=[]\\;\',./~!@#$%^&*()_+{}|:"<>?'
+    const owned = [...printable].filter((k) => applyKey(k, { ...DEFAULTS }, DEFAULTS) !== null)
+    expect(owned.sort()).toEqual(listed.filter((k) => k.length === 1).sort())
   })
 })
 

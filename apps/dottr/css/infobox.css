@@ -1,0 +1,53 @@
+/* Help dialog (#info-box) and on-screen app title. Same look as color-separator's css/infobox.css
+   (itself after dragline's). */
+#app-title {
+  position: fixed; top: 12px; left: 16px; z-index: 900;
+  font: 600 14px/1.3 sans-serif; letter-spacing: 0.3em; color: #ddd;
+  pointer-events: none; user-select: none;
+}
+#app-title small { display: block; font-weight: 400; letter-spacing: normal; color: #999; }
+
+.info-box {
+  position: fixed;
+  top: 5vh;
+  left: 50%;
+  transform: translate(-50%, 0);
+  width: 680px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 12px 24px 52px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.93);
+  color: #222;
+  border: 4px solid #e0218a;
+  border-radius: 0.6em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  font: 14px/1.4 sans-serif;
+  cursor: move;
+  user-select: none;
+  z-index: 2000; /* above Tweakpane */
+}
+.info-box h1, .info-box h3 { text-align: center; margin: 0.3em 0; }
+.info-box h1 { letter-spacing: 0.3em; font-size: 22px; }
+.info-box h3 { font-weight: 400; color: #555; }
+.info-box p, .info-box h4 { margin: 0.5em 0; }
+.info-box ul { padding-left: 1.2em; margin: 0.4em 0; }
+.info-box ul.keys { columns: 2; column-gap: 2em; }
+.info-box kbd {
+  font: 12px monospace; background: #eee; border: 1px solid #bbb;
+  border-radius: 3px; padding: 0 4px;
+}
+
+/* Children are click-through so a press anywhere drags the box; links and the button stay live. */
+.info-box * { pointer-events: none; }
+.info-box a, .info-box button { pointer-events: auto; cursor: pointer; }
+
+#close-info-box {
+  position: absolute; bottom: 12px; right: 12px;
+  padding: 8px 18px; border: none; border-radius: 5px;
+  background: #ffe800;
+  font-size: 14px;
+}
+
+.hidden { display: none; }

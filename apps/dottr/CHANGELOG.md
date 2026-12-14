@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.0] - 2026-12-14
+
+First monorepo release. Major bump because the standalone Nuxt app (last at 1.0.4) deploys to the same gh-pages site.
+
+### Added
+
+- **dottr:** draggable help dialog (`i`, `?`, `Esc`) with usage notes, key list, version, and home/GitHub links
+- **dottr:** app title on screen; canvas inset 40px from the window edges
+- **dottr:** `deploy` target publishing to github.com/MichaelPaulukonis/dottr gh-pages
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

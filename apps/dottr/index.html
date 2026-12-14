@@ -13,6 +13,48 @@
     </style>
   </head>
   <body>
+    <!-- App title lives in HTML, never drawn on the canvas. Top-left; Tweakpane sits top-right.
+         Styles for it and the help dialog: css/infobox.css. -->
+    <div id="app-title">D O T T R<small>press i for help</small></div>
+    <div id="info-box" class="info-box hidden">
+      <h1>D O T T R</h1>
+      <h3>turn an image into a colour dot mosaic</h3>
+      <p>
+        The image is cut into a square grid; each cell is sampled for one colour and drawn as a
+        circle and/or square of that colour. Drop an image anywhere on the page to replace the
+        current one. Settings in the panel re-render live.
+      </p>
+      <ul>
+        <li>
+          <strong>Sampling modes</strong> (<kbd>f</kbd> cycles):
+          <em>centre</em> - the pixel at the cell centre, fast and speckly;
+          <em>brightest</em> - the brightest pixel in the cell's circle, pops highlights;
+          <em>average</em> (default) - RMS average over the cell's circle.
+        </li>
+        <li>
+          <strong>Grid</strong>: <em>cells across</em> sets the columns (rows follow the image
+          aspect); <em>inset</em> shrinks each dot inside its cell; <em>outset</em> and
+          <em>margin</em> add gaps between cells and around the mosaic.
+        </li>
+        <li>
+          <strong>Saving</strong> (<kbd>s</kbd>) writes the full-resolution mosaic, not the screen:
+          the PNG is always <em>output width</em> pixels wide, whatever the window size.
+        </li>
+      </ul>
+      <h4>Keys</h4>
+      <!-- Filled from KEY_HELP in src/controls.js (same list as the panel's help folder). -->
+      <ul id="info-keys" class="keys"></ul>
+      <p>
+        Code at
+        <a href="https://github.com/MichaelPaulukonis/dottr" target="_blank" rel="noopener"
+          >github.com/MichaelPaulukonis/dottr</a>.
+        More projects at
+        <a href="https://michaelpaulukonis.github.io/" target="_blank" rel="noopener"
+          >michaelpaulukonis.github.io</a>.
+      </p>
+      <div class="version-info"><span id="version-display"></span></div>
+      <button id="close-info-box" type="button">Close</button>
+    </div>
     <script type="module" src="/src/sketch.js"></script>
   </body>
 </html>
