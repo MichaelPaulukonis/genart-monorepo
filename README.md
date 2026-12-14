@@ -11,6 +11,8 @@ A monorepo for creative coding and generative art projects using Nx.
 - **[computational-collage](./apps/computational-collage/)** (port 5176) - Advanced collage creation with multiple composition modes
 - **[dragline](./apps/dragline/)** (port 5177) -  A draggable text landscape
 - **[aggressive-text-waves](./apps/aggressive-text-waves/)** (port 5179) - Text animated on a character grid, driven by 2D Perlin noise
+- **[dottr](./apps/dottr/)** (port 5180) - Turns an image into a colour dot mosaic (circles and/or squares, one colour per grid cell)
+- **[color-separator](./apps/color-separator/)** (port 5181) - Splits an image into print-style colour separations, with dither, halftone and Riso-ink composites
 
 <img src="./apps/aggressive-text-waves/docs/screenshots/aggressive-text-waves-main.png" alt="Screenshot of aggressive-text-waves showing words drifting across a noise field" style="width:auto; height:150px;">\
 Aggressive Text Waves - words drift across a character grid toward a wandering gravity well
@@ -29,6 +31,9 @@ Computational Collage app showing a generated collage and UI
 
 <img src="./apps/crude-collage-painter/docs/screenshots/crude-collage-painter-main.png" alt="Screenshot of collage painter app with UI" style="width:auto; height:150px;">\
 Crude Collage Painter app with collage and UI
+
+<img src="./apps/color-separator/docs/screenshots/readme/soursweets_halftone_fp.jpg" alt="Screenshot of color-separator showing a halftoned separation in Riso Fluorescent Red" style="width:auto; height:150px;">\
+Color Separator - one plate halftoned in Riso Fluorescent Red
 
 ## Shared Libraries
 
@@ -62,6 +67,8 @@ nx dev computational-collage   # http://localhost:5176
 nx dev dragline                # http://localhost:5177
 nx dev monochromifier          # http://localhost:5178
 nx dev aggressive-text-waves   # http://localhost:5179
+nx dev dottr                   # http://localhost:5180
+nx dev color-separator         # http://localhost:5181
 
 
 # Build specific project

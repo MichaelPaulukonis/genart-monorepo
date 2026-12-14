@@ -1,5 +1,9 @@
 # color-separator
 
+| Source | Cyan plate | Halftone in Riso Fluorescent Red |
+| --- | --- | --- |
+| [![Source image](docs/screenshots/readme/soursweets_00.jpg)](docs/screenshots/readme/soursweets_00.jpg) | [![Cyan separation](docs/screenshots/readme/soursweets_cyan.jpg)](docs/screenshots/readme/soursweets_cyan.jpg) | [![Halftone in Riso Fluorescent Red](docs/screenshots/readme/soursweets_halftone_fp.jpg)](docs/screenshots/readme/soursweets_halftone_fp.jpg) |
+
 Splits an image into print-style colour separations: pull out an RGB or CMYK channel, a single channel in any ink, or everything close to a target colour; then dither, pattern-dither or halftone the result. A composite mode overprints up to four channels in chosen inks (Riso, neon, process), and export-all saves one PNG per plate.
 
 Started in 2021 as a standalone Nuxt project ([color-separator](https://github.com/MichaelPaulukonis/color-separator)), imported into the monorepo via git subtree and ported to p5 2.x.
@@ -14,6 +18,8 @@ pnpm nx lint color-separator
 ```
 
 A sample image loads on start. Drop any image anywhere on the page to replace it, or pick another sample in the panel. Press `i` for the in-app help.
+
+![In-app help over a neon halftone](docs/screenshots/readme/info.jpg)
 
 ## How operations combine
 
