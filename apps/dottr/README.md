@@ -1,6 +1,6 @@
 # dottr
 
-[![Circle mosaic of a yellow-and-red image, 19 cells across, with the Tweakpane panel](docs/screenshots/readme/circles_00.jpg)](docs/screenshots/readme/circles_00.jpg)
+<a href="docs/screenshots/readme/circles_00.jpg"><img src="docs/screenshots/readme/circles_00.jpg" alt="Circle mosaic of a yellow-and-red image, 19 cells across, with the Tweakpane panel" width="480"></a>
 
 Turns an image into a colour dot mosaic: the image is cut into a square grid, each cell is sampled for one colour, and a circle (and/or square) of that colour is drawn in its place. Unlike `monochromifier`, which does black-and-white halftone, dottr keeps the source colours - the result reads as a coarse, bead-like version of the original.
 
@@ -17,7 +17,7 @@ pnpm nx lint dottr
 
 A default image loads on start. Drop any image anywhere on the page to replace it. Press `i` for the in-app help.
 
-![In-app help over a square mosaic](docs/screenshots/readme/squares_info.jpg)
+<a href="docs/screenshots/readme/squares_info.jpg"><img src="docs/screenshots/readme/squares_info.jpg" alt="In-app help over a square mosaic" width="480"></a>
 
 ## Controls
 
