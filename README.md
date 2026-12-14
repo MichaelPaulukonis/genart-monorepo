@@ -14,28 +14,28 @@ A monorepo for creative coding and generative art projects using Nx.
 - **[dottr](./apps/dottr/)** (port 5180) - Turns an image into a colour dot mosaic (circles and/or squares, one colour per grid cell)
 - **[color-separator](./apps/color-separator/)** (port 5181) - Splits an image into print-style colour separations, with dither, halftone and Riso-ink composites
 
-<img src="./apps/aggressive-text-waves/docs/screenshots/aggressive-text-waves-main.png" alt="Screenshot of aggressive-text-waves showing words drifting across a noise field" style="width:auto; height:150px;">\
+<img src="./apps/aggressive-text-waves/docs/screenshots/aggressive-text-waves-main.png" alt="Screenshot of aggressive-text-waves showing words drifting across a noise field" height="150">\
 Aggressive Text Waves - words drift across a character grid toward a wandering gravity well
 
-<img src="./apps/duo-chrome/docs/reference/screenshots/duo-chrome-info-box.png" alt="image from duo-chrome" style="width:auto; height:150px;">\
+<img src="./apps/duo-chrome/docs/reference/screenshots/duo-chrome-info-box.png" alt="image from duo-chrome" height="150">\
 Duo-chrome composition with info-box
 
-<img src="./apps/monochromifier/docs/screenshots/monochromifier-main-00.png" alt="screenshot of main monochromifier UI" style="width:150px; height:auto;">\
+<img src="./apps/monochromifier/docs/screenshots/monochromifier-main-00.png" alt="screenshot of main monochromifier UI" width="150">\
 Monochromifier main UI
 
-<img src="./apps/dragline/docs/screenshots/dragline-main.png" alt="screenshot of dragline showing text blocks and help screen" style="width:auto; height:150px;">\
+<img src="./apps/dragline/docs/screenshots/dragline-main.png" alt="screenshot of dragline showing text blocks and help screen" height="150">\
 Dragline, with text blocks and help screen
 
-<img src="./apps/computational-collage/docs/screenshots/computational-collage-main.png" alt="Screenshot of collage app showing a generated collage" style="width:auto; height:150px;">\
+<img src="./apps/computational-collage/docs/screenshots/computational-collage-main.png" alt="Screenshot of collage app showing a generated collage" height="150">\
 Computational Collage app showing a generated collage and UI
 
-<img src="./apps/crude-collage-painter/docs/screenshots/crude-collage-painter-main.png" alt="Screenshot of collage painter app with UI" style="width:auto; height:150px;">\
+<img src="./apps/crude-collage-painter/docs/screenshots/crude-collage-painter-main.png" alt="Screenshot of collage painter app with UI" height="150">\
 Crude Collage Painter app with collage and UI
 
-<img src="./apps/color-separator/docs/screenshots/readme/soursweets_halftone_fp.jpg" alt="Screenshot of color-separator showing a halftoned separation in Riso Fluorescent Red" style="width:auto; height:150px;">\
+<img src="./apps/color-separator/docs/screenshots/readme/soursweets_halftone_fp.jpg" alt="Screenshot of color-separator showing a halftoned separation in Riso Fluorescent Red" height="150">\
 Color Separator - one plate halftoned in Riso Fluorescent Red
 
-<img src="./apps/dottr/docs/screenshots/readme/circles_00.jpg" alt="Screenshot of dottr showing an image rendered as a grid of coloured circles" style="width:auto; height:150px;">\
+<img src="./apps/dottr/docs/screenshots/readme/circles_00.jpg" alt="Screenshot of dottr showing an image rendered as a grid of coloured circles" height="150">\
 Dottr - an image as a colour dot mosaic, one sampled circle per grid cell
 
 ## Shared Libraries
