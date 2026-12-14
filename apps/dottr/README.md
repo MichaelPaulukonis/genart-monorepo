@@ -1,5 +1,7 @@
 # dottr
 
+[![Circle mosaic of a yellow-and-red image, 19 cells across, with the Tweakpane panel](docs/screenshots/readme/circles_00.jpg)](docs/screenshots/readme/circles_00.jpg)
+
 Turns an image into a colour dot mosaic: the image is cut into a square grid, each cell is sampled for one colour, and a circle (and/or square) of that colour is drawn in its place. Unlike `monochromifier`, which does black-and-white halftone, dottr keeps the source colours - the result reads as a coarse, bead-like version of the original.
 
 Started in 2021 as a standalone Nuxt project (`pixel8tr`, later [dottr](https://github.com/MichaelPaulukonis/dottr)), imported into the monorepo via git subtree and ported to p5 2.x.
@@ -13,7 +15,9 @@ pnpm nx test dottr
 pnpm nx lint dottr
 ```
 
-A default image loads on start. Drop any image anywhere on the page to replace it.
+A default image loads on start. Drop any image anywhere on the page to replace it. Press `i` for the in-app help.
+
+![In-app help over a square mosaic](docs/screenshots/readme/squares_info.jpg)
 
 ## Controls
 

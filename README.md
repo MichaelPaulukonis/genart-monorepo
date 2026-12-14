@@ -35,6 +35,9 @@ Crude Collage Painter app with collage and UI
 <img src="./apps/color-separator/docs/screenshots/readme/soursweets_halftone_fp.jpg" alt="Screenshot of color-separator showing a halftoned separation in Riso Fluorescent Red" style="width:auto; height:150px;">\
 Color Separator - one plate halftoned in Riso Fluorescent Red
 
+<img src="./apps/dottr/docs/screenshots/readme/circles_00.jpg" alt="Screenshot of dottr showing an image rendered as a grid of coloured circles" style="width:auto; height:150px;">\
+Dottr - an image as a colour dot mosaic, one sampled circle per grid cell
+
 ## Shared Libraries
 
 - **[@genart/p5-utils](./libs/p5-utils/)** - Common p5.js utilities and helper functions
