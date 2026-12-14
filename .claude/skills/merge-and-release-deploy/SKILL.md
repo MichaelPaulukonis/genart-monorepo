@@ -23,8 +23,11 @@ without the user's explicit go-ahead if any step's outcome is ambiguous
 3. `git merge --squash <feature-branch>`, then `git commit` with one
    Conventional Commit summarizing the branch (multi-line body listing the
    main changes, not just "Merge branch X") - per `decision-squash-merge`.
-   Exception: if the branch contains a `git subtree add`, use
-   `git merge <feature-branch> --no-ff` instead so the imported history survives.
+   Exception: if the branch contains a `git subtree add`, first squash the
+   branch's own work on the branch - keep the subtree-add merge and the strip
+   commit, `git reset --soft <strip-commit> && git commit` everything after into
+   one Conventional Commit - then `git merge <feature-branch> --no-ff` so the
+   imported history survives. Never `--no-ff` an unsquashed branch.
    On conflict, stop and resolve with the user rather than force-resolving or
    aborting unilaterally - report which files conflict and ask how they want
    it handled.

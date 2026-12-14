@@ -27,7 +27,7 @@ How to bring one of the maintainer's old standalone repos (usually Nuxt 2 + Vue 
   - Old source and Vue components go to `src/legacy/` (excluded from lint and tests), for reference while porting.
   - Assets (images, templates, `static/favicon.ico`) go to `public/`.
   - Delete Nuxt and old tooling: `nuxt.config.js`, `pages/`, `layouts/`, `plugins/`, `static/`, `package.json`, the lockfile, `jsconfig.json`, old ESLint config, `.editorconfig`, `.gitignore`. Check the source's `git ls-files` first: don't list files that aren't there.
-- Merge to `main` with `--no-ff`, not squash: this is the subtree exception to `decision-squash-merge`.
+- Merging (`decision-squash-merge`): first squash the branch's own work - keep the subtree-add merge and the strip commit, collapse everything after into one Conventional Commit (`git reset --soft <strip-commit> && git commit`). Then merge to `main` with `--no-ff`. A plain `--squash` would flatten the imported history; a plain `--no-ff` without the squash puts every per-bead commit on `main` (color-separator, 2026-12-13).
 
 ## App shell
 
