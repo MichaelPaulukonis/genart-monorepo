@@ -7,8 +7,8 @@ This guide explains how to capture consistent, high-quality screenshots for the 
 1. Run the app locally: `nx dev [app-name]`
 2. Generate an interesting composition
 3. Capture screenshot (1200x800 recommended)
-4. Save to `apps/[app-name]/docs/screenshots/[app-name]-main.png`
-5. Copy to original repo when updating archived README
+4. Save the full-size PNG to `apps/[app-name]/docs/screenshots/` (untracked) and commit a ~1200px JPEG to `apps/[app-name]/docs/screenshots/readme/`
+5. The old standalone repo's README links that JPEG by raw.githubusercontent URL - don't copy it (see [importing-standalone-apps.md](importing-standalone-apps.md))
 
 ## Screenshot Storage
 

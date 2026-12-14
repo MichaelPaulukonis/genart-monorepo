@@ -38,6 +38,25 @@ Copy from `apps/dottr` and rename every `dottr`: `project.json` (name, `sourceRo
 - Off-screen buffer and saving: see [offscreen-render-pattern.md](offscreen-render-pattern.md).
 - Help screen: dragline-style `#info-box` per the `decision-help-screen` memory. App name is an HTML element, never drawn on the canvas (it would end up in saves).
 
+## After the import: READMEs and the old repo
+
+Monorepo side:
+
+- **App README** (`apps/<name>/README.md`): one-line what-it-does, a screenshot near the top, live link, short usage/keys summary, link to `docs/original-readme-notes.md`.
+- **Screenshots**: full-size PNG originals stay untracked in `docs/screenshots/`; commit ~1200px JPEGs in `docs/screenshots/readme/`. Size with `<img width=...>` (app README) or `height=...` (root README thumbnails) - GitHub strips `style`.
+- **Root README**: add the app to the list (with port) and a thumbnail.
+- **Help dialog** GitHub link points at `https://github.com/MichaelPaulukonis/genart-monorepo/tree/main/apps/<name>`. Redeploy after changing it, or the live site keeps the old link.
+
+Old repo side (after the first monorepo deploy, so the live link shows the new build):
+
+- **README**: replace with a "moved" notice - link to `apps/<name>` in the monorepo, live demo link, one screenshot via `https://raw.githubusercontent.com/MichaelPaulukonis/genart-monorepo/main/apps/<name>/docs/screenshots/readme/<file>.jpg` (no image copies), and a link to the old README (monorepo `original-readme-notes.md`, or a commit permalink in the old repo). Drop the rest; it's in history.
+- **Metadata**: `gh api -X PATCH repos/MichaelPaulukonis/<name> -f description='Moved to genart-monorepo (apps/<name>)' -f homepage='https://michaelpaulukonis.github.io/<name>/'`.
+- **Default branch to `main`**: `gh api -X POST repos/MichaelPaulukonis/<name>/branches/master/rename -f new_name=main` (GitHub redirects old links). If a `main` already exists, set it as default (`-f default_branch=main` on the PATCH) and rename `master` aside instead of deleting it, so commits only on `master` survive.
+- **Don't archive**: archived repos are read-only, and `deploy` pushes `gh-pages` there.
+- **Local clone** (`~/projects/<name>`), after a rename: `git fetch -p && git branch -m master main && git branch -u origin/main main && git remote set-head origin -a`.
+
+Done for dottr and color-separator on 2026-12-14 (`genart-monorepo-vnw`, `genart-monorepo-59a`).
+
 ## Deploy
 
 The `deploy` target builds with `DEPLOY_ENV=GH_PAGES` and then runs `npx gh-pages -d dist/apps/<name> --repo https://github.com/michaelpaulukonis/<name>.git`. The existing repo's `gh-pages` branch usually holds the live old build, and deploying overwrites it. Only the maintainer runs the first deploy.
