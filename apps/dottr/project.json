@@ -38,6 +38,12 @@
       "options": {
         "lintFilePatterns": ["apps/dottr/**/*.{js,jsx}"]
       }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "DEPLOY_ENV=GH_PAGES pnpm nx build dottr --skip-nx-cache && npx gh-pages -d dist/apps/dottr --repo https://github.com/michaelpaulukonis/dottr.git"
+      }
     }
   }
 }
