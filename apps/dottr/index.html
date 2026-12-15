@@ -29,12 +29,20 @@
           <strong>Sampling modes</strong> (<kbd>f</kbd> cycles):
           <em>centre</em> - the pixel at the cell centre, fast and speckly;
           <em>brightest</em> - the brightest pixel in the cell's circle, pops highlights;
-          <em>average</em> (default) - RMS average over the cell's circle.
+          <em>average</em> (default) - RMS average over the cell's circle;
+          <em>darkest</em> - the darkest pixel in the cell's circle, pops shadows.
         </li>
         <li>
           <strong>Grid</strong>: <em>cells across</em> sets the columns (rows follow the image
           aspect); <em>inset</em> shrinks each dot inside its cell; <em>outset</em> and
           <em>margin</em> add gaps between cells and around the mosaic.
+        </li>
+        <li>
+          <strong>Circle colour</strong>: with both shapes on, the circle sits on top of the square
+          and can take its own colour. In the <em>circle</em> folder, <em>mode</em> samples it
+          separately (<em>match</em> = same as the square), <em>colour</em> (<kbd>c</kbd> cycles)
+          transforms that sample (invert, complement, lighten, darken, contrast, or a
+          <em>fixed</em> ink colour), and <em>swap</em> (<kbd>x</kbd>) trades the two shapes' colours.
         </li>
         <li>
           <strong>Saving</strong> (<kbd>s</kbd>) writes the full-resolution mosaic, not the screen:

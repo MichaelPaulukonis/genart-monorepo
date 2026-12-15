@@ -144,4 +144,80 @@ describe('renderDots', () => {
       expect(named(target, 'circle')[0][3]).toBe(1)
     })
   })
+
+  describe('per-shape colours', () => {
+    // 4x4, one cell: centre pixel (2,2) is light grey; pixel (1,1) is the darkest in the circle.
+    const makeTwoTone = () => {
+      const source = makeSource(4, 4, [200, 200, 200])
+      const i = (1 * 4 + 1) * 4
+      source.pixels.set([10, 20, 30], i)
+      return source
+    }
+    const ONE_CELL = { ...SETTINGS, cellsAcross: 1, square: true, circle: true }
+    // Drawing calls in order, keeping only fills and shapes.
+    const drawn = (target) => target.calls.filter(([n]) => ['fill', 'square', 'circle'].includes(n))
+
+    it('renders legacy settings (no new keys) with the same single fill per circle', () => {
+      const target = makeTarget(8, 4)
+      renderDots(target, makeSource(8, 4), SETTINGS)
+      expect(drawn(target)).toEqual([
+        ['fill', 10, 20, 30], ['circle', 2, 2, 4],
+        ['fill', 10, 20, 30], ['circle', 6, 2, 4]
+      ])
+    })
+
+    it('legacy settings with both shapes fill both in the sampled colour', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, mode: 'darkest' })
+      expect(drawn(target)).toEqual([
+        ['fill', 10, 20, 30], ['square', 2, 2, 4],
+        ['fill', 10, 20, 30], ['circle', 2, 2, 4]
+      ])
+    })
+
+    it('draws the square in mode colour, then the circle in transformed circleMode colour', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, mode: 'centre', circleMode: 'darkest', circleColour: 'invert' })
+      expect(drawn(target)).toEqual([
+        ['fill', 200, 200, 200], ['square', 2, 2, 4],
+        ['fill', 245, 235, 225], ['circle', 2, 2, 4]
+      ])
+    })
+
+    it("treats circleMode 'match' as the square's mode", () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, mode: 'darkest', circleMode: 'match', circleColour: 'invert' })
+      expect(drawn(target)).toEqual([
+        ['fill', 10, 20, 30], ['square', 2, 2, 4],
+        ['fill', 245, 235, 225], ['circle', 2, 2, 4]
+      ])
+    })
+
+    it('uses ink for the fixed circle colour', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, circleColour: 'fixed', ink: '#ff0080' })
+      expect(drawn(target)[2]).toEqual(['fill', 255, 0, 128])
+    })
+
+    it('swap exchanges the square and circle fills', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, mode: 'centre', circleMode: 'darkest', circleColour: 'invert', swap: true })
+      expect(drawn(target)).toEqual([
+        ['fill', 245, 235, 225], ['square', 2, 2, 4],
+        ['fill', 200, 200, 200], ['circle', 2, 2, 4]
+      ])
+    })
+
+    it('swap with only the circle on shows the square (mode) colour', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, square: false, mode: 'centre', circleMode: 'darkest', circleColour: 'invert', swap: true })
+      expect(drawn(target)).toEqual([['fill', 200, 200, 200], ['circle', 2, 2, 4]])
+    })
+
+    it('swap with only the square on shows the transformed circle colour', () => {
+      const target = makeTarget(4, 4)
+      renderDots(target, makeTwoTone(), { ...ONE_CELL, circle: false, mode: 'centre', circleMode: 'darkest', circleColour: 'invert', swap: true })
+      expect(drawn(target)).toEqual([['fill', 245, 235, 225], ['square', 2, 2, 4]])
+    })
+  })
 })

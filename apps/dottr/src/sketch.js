@@ -7,6 +7,7 @@ import { renderDots } from './renderer.js'
 import { fitSize, DISPLAY_MARGIN } from './layout.js'
 import { applyKey, hasModifier, imageBaseName, debounce, MODES, BACKGROUNDS, KEY_HELP } from './controls.js'
 import { createInfoBox, renderKeyList } from './infobox.js'
+import { CIRCLE_COLOURS } from './circle-colour.js'
 
 // Relative URL so it resolves under any deploy base path.
 const DEFAULT_IMAGE = 'ciltone.jpeg'
@@ -30,6 +31,10 @@ const CONFIG = {
   circle: true,
   square: false,
   mode: 'average',
+  circleMode: 'match',
+  circleColour: 'same',
+  ink: '#ffffff',
+  swap: false,
   background: '#000'
 }
 
@@ -82,6 +87,15 @@ const sketch = (p) => {
     // view: 'text' stops Tweakpane auto-detecting '#000' as a colour picker (which also rewrites it to
     // '#000000' and breaks the 'b' toggle); the string plugin then renders a list from `options`.
     pane.addBinding(s, 'background', { view: 'text', options: BACKGROUNDS })
+
+    // Circle-on-top colour: own sampling mode ('match' = same as mode), a colour transform of
+    // that sample, ink for the 'fixed' transform, and swap to trade square/circle colours.
+    const listOf = (arr) => Object.fromEntries(arr.map((v) => [v, v]))
+    const circle = pane.addFolder({ title: 'circle' })
+    circle.addBinding(s, 'circleMode', { label: 'mode', options: listOf(['match', ...MODES]) })
+    circle.addBinding(s, 'circleColour', { label: 'colour', options: listOf(CIRCLE_COLOURS) })
+    circle.addBinding(s, 'ink')
+    circle.addBinding(s, 'swap')
 
     // One read-only row per key; label = key, value = what it does.
     const help = pane.addFolder({ title: 'help', expanded: false })

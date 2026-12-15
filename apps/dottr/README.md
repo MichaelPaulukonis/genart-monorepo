@@ -33,6 +33,7 @@ Tweakpane panel (top right):
 | shapes: circle / square | Which shape(s) to draw per cell. |
 | mode | Sampling mode (see below). |
 | background | Black or white. |
+| circle: mode / colour / ink / swap | Circle colour (see below). |
 | help | Key map. |
 
 Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so browser shortcuts still work):
@@ -44,13 +45,26 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 | `f` | Cycle sampling mode |
 | `1` | Toggle squares |
 | `2` | Toggle circles |
+| `c` | Cycle circle colour |
+| `x` | Swap square/circle colours |
 | `d` | Reset all settings to defaults |
+| `i` `?` `Esc` | Toggle help |
 
 ## Sampling modes
 
 - **centre** - the single pixel at the cell centre. Fastest, noisiest; shows fine detail as speckle.
 - **brightest** - the brightest pixel inside the cell's inscribed circle, by Rec.601 luma (`0.299R + 0.587G + 0.114B`). Pops highlights.
 - **average** (default) - RMS average over the inscribed circle (square each channel, mean, square root). A plain mean of sRGB values comes out too dark; RMS is a cheap approximation of averaging in linear light. Sampling the inscribed circle rather than the full cell matches the shape that gets drawn.
+- **darkest** - the darkest pixel inside the inscribed circle, by the same Rec.601 luma as brightest. Pops shadows and dark lines.
+
+## Circle colour
+
+With both shapes on, each cell draws the square first and the circle on top, so the circle reads as a dot inside its square. By default both use the same sample; the `circle` folder gives the circle its own colour:
+
+- **mode** - the circle's sampling mode. `match` (default) reuses the square's sample; any other mode samples the cell again (e.g. square `average`, circle `brightest`).
+- **colour** (`c` cycles) - a transform of the circle's sample: `same`, `invert`, `complement` (hue rotated 180), `lighten`, `darken`, `contrast` (black or white by luma), or `fixed` (always the ink colour).
+- **ink** - the colour used by `fixed`.
+- **swap** (`x`) - trades the square's and circle's colours.
 
 ## Output and saving
 
@@ -64,12 +78,13 @@ Filenames: `dottr.<image>.<datestring>-NNNNNN.png`, where `<image>` is the sourc
 
 ```text
 src/
-  grid.js       pure grid math: cell positions, canvas size, output scale
-  sampler.js    pure per-cell colour sampling over the flat RGBA array (no p5 objects, no per-pixel allocation)
-  renderer.js   draws the mosaic into the buffer using grid + sampler
-  controls.js   pure key -> settings mapping, key help, filename helpers
-  sketch.js     p5 instance: Tweakpane, keys, drag-drop, display fit, save
-  legacy/       original 2021 code, kept for reference only (not built)
+  grid.js           pure grid math: cell positions, canvas size, output scale
+  sampler.js        pure per-cell colour sampling over the flat RGBA array (no p5 objects, no per-pixel allocation)
+  renderer.js       draws the mosaic into the buffer using grid + sampler
+  circle-colour.js  pure circle colour transforms
+  controls.js       pure key -> settings mapping, key help, filename helpers
+  sketch.js         p5 instance: Tweakpane, keys, drag-drop, display fit, save
+  legacy/           original 2021 code, kept for reference only (not built)
 ```
 
 `grid`, `sampler` and `controls` have no p5 or DOM dependencies, which is why they're unit tested directly. The sampler avoids allocation so it stays fast enough for per-frame use once video lands.
@@ -80,7 +95,6 @@ Follow-up beads:
 
 - `genart-monorepo-cyi` - scribble (hand-drawn) mode on p5 2.x; `legacy/p5.scribble.js` is the old implementation
 - `genart-monorepo-49a` - punch-ups: colour-driven radius, palettes, other grid types, SVG export
-- `genart-monorepo-8rj` - square + circle with distinct colours (today both use the same sample and size, so with both on you just see a square)
 - `genart-monorepo-1kp` - video processing (offline render first, live preview second)
 - `genart-monorepo-am1` - deploy (own GitHub repo + gh-pages target)
 

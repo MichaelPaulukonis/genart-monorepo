@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { applyKey, hasModifier, imageBaseName, debounce, MODES, KEY_HELP } from './controls.js'
+import { CIRCLE_COLOURS } from './circle-colour.js'
 
 const DEFAULTS = {
   cellsAcross: 40,
@@ -9,6 +10,8 @@ const DEFAULTS = {
   circle: true,
   square: false,
   mode: 'average',
+  circleColour: 'same',
+  swap: false,
   background: '#000'
 }
 
@@ -38,6 +41,15 @@ describe('applyKey', () => {
     expect(seen).toEqual([...MODES.slice(1), MODES[0]])
   })
 
+  it('cycles centre -> brightest -> average -> darkest -> centre', () => {
+    expect(MODES).toEqual(['centre', 'brightest', 'average', 'darkest'])
+    const s = { ...DEFAULTS, mode: 'average' }
+    applyKey('f', s, DEFAULTS)
+    expect(s.mode).toBe('darkest')
+    applyKey('f', s, DEFAULTS)
+    expect(s.mode).toBe('centre')
+  })
+
   it('1 toggles squares, 2 toggles circles', () => {
     const s = { ...DEFAULTS }
     expect(applyKey('1', s, DEFAULTS)).toBe('changed')
@@ -46,8 +58,26 @@ describe('applyKey', () => {
     expect(s.circle).toBe(false)
   })
 
+  it('c/C cycles circle colour and wraps', () => {
+    const s = { ...DEFAULTS, circleColour: CIRCLE_COLOURS[0] }
+    const seen = []
+    for (let i = 0; i < CIRCLE_COLOURS.length; i++) {
+      expect(applyKey(i % 2 ? 'C' : 'c', s, DEFAULTS)).toBe('changed')
+      seen.push(s.circleColour)
+    }
+    expect(seen).toEqual([...CIRCLE_COLOURS.slice(1), CIRCLE_COLOURS[0]])
+  })
+
+  it('x/X toggles swap', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('x', s, DEFAULTS)).toBe('changed')
+    expect(s.swap).toBe(true)
+    applyKey('X', s, DEFAULTS)
+    expect(s.swap).toBe(false)
+  })
+
   it('d resets every setting to defaults in place', () => {
-    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'centre', background: '#fff' }
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'centre', circleColour: 'invert', swap: true, background: '#fff' }
     const ref = s
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toBe(ref)
@@ -62,7 +92,7 @@ describe('applyKey', () => {
 
   it('returns null for keys it does not own', () => {
     const s = { ...DEFAULTS }
-    expect(applyKey('x', s, DEFAULTS)).toBe(null)
+    expect(applyKey('z', s, DEFAULTS)).toBe(null)
     expect(applyKey('Shift', s, DEFAULTS)).toBe(null)
     expect(s).toEqual(DEFAULTS)
   })

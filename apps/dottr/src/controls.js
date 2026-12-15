@@ -1,6 +1,8 @@
 // Pure key -> settings mapping and helpers. No p5, no DOM, so it's unit-testable.
 
-export const MODES = ['centre', 'brightest', 'average']
+import { CIRCLE_COLOURS } from './circle-colour.js'
+
+export const MODES = ['centre', 'brightest', 'average', 'darkest']
 
 export const BACKGROUNDS = { black: '#000', white: '#fff' }
 
@@ -12,6 +14,8 @@ export const KEY_HELP = [
   ['f', 'cycle sampling mode'],
   ['1', 'toggle squares'],
   ['2', 'toggle circles'],
+  ['c', 'cycle circle colour'],
+  ['x', 'swap square/circle colours'],
   ['d', 'reset to defaults'],
   ['i ? Esc', 'toggle this help']
 ]
@@ -39,6 +43,12 @@ export function applyKey (key, settings, defaults) {
       return 'changed'
     case '2':
       settings.circle = !settings.circle
+      return 'changed'
+    case 'c':
+      settings.circleColour = CIRCLE_COLOURS[(CIRCLE_COLOURS.indexOf(settings.circleColour) + 1) % CIRCLE_COLOURS.length]
+      return 'changed'
+    case 'x':
+      settings.swap = !settings.swap
       return 'changed'
     case 'd':
       Object.assign(settings, defaults)

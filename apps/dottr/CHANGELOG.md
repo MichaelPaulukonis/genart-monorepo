@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0] - 2026-12-14
+
+### Added
+
+- **dottr:** squares and circles together with distinct colours, circle drawn on top. New "circle" pane folder: circle sampling mode (`match` or its own mode), circle colour transform (same, invert, complement, lighten, darken, contrast, fixed ink), ink colour picker, and swap
+- **dottr:** `c` cycles circle colour, `x` swaps square/circle colours; help dialog and README updated
+- **dottr:** `darkest` sampling mode (lowest Rec.601 luma in the inscribed circle); `f` now cycles centre, brightest, average, darkest
+
 ## [2.0.0] - 2026-12-14
 
 First monorepo release. Major bump because the standalone Nuxt app (last at 1.0.4) deploys to the same gh-pages site.

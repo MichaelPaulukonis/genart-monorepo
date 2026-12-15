@@ -119,10 +119,43 @@ describe('sampleCell', () => {
     })
   })
 
+  describe('darkest', () => {
+    it('returns the pixel with the lowest Rec.601 luma inside the circle', () => {
+      // pure blue (luma 29.1) beats pure red (76.2) and pure green (149.7)
+      const px = makePixels(4, 4, (x, y) => {
+        if (x === 1 && y === 1) return [255, 0, 0]
+        if (x === 2 && y === 2) return [0, 255, 0]
+        if (x === 2 && y === 1) return [0, 0, 255]
+        return [255, 255, 255]
+      })
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'darkest')).toEqual([0, 0, 255])
+    })
+
+    it('uses luma, not min-channel darkness', () => {
+      // blue has min channel 0 but luma 29.1 beats grey 40
+      const px = makePixels(2, 2, (x) => (x === 0 ? [0, 0, 255] : [40, 40, 40]))
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'darkest')).toEqual([0, 0, 255])
+    })
+
+    it('ignores a darker pixel in a corner outside the circle', () => {
+      const px = makePixels(6, 6, (x, y) => {
+        if (x === 0 && y === 0) return [0, 0, 0]
+        if (x === 2 && y === 3) return [50, 50, 50]
+        return [255, 255, 255]
+      })
+      expect(sampleCell(px, 6, 6, 0, 0, 6, 'darkest')).toEqual([50, 50, 50])
+    })
+
+    it('returns white for an all-white cell', () => {
+      const px = makePixels(4, 4, solid([255, 255, 255]))
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'darkest')).toEqual([255, 255, 255])
+    })
+  })
+
   describe('cellSize === 1', () => {
     const px = makePixels(3, 3, (x, y) => [x * 10, y * 10, 99])
 
-    for (const mode of ['centre', 'average', 'brightest']) {
+    for (const mode of ['centre', 'average', 'brightest', 'darkest']) {
       it(`${mode} returns the single pixel`, () => {
         const [r, g, b] = sampleCell(px, 3, 3, 2, 1, 1, mode)
         expect(r).toBeCloseTo(20)
@@ -134,10 +167,10 @@ describe('sampleCell', () => {
 
   describe('fallback to centre', () => {
     // Cell entirely outside the image: no in-bounds pixel in the circle,
-    // so average/brightest fall back to the (clamped) centre pixel.
+    // so average/brightest/darkest fall back to the (clamped) centre pixel.
     const px = makePixels(4, 4, (x, y) => (x === 3 && y === 3 ? [11, 22, 33] : [0, 0, 0]))
 
-    for (const mode of ['average', 'brightest']) {
+    for (const mode of ['average', 'brightest', 'darkest']) {
       it(`${mode} falls back to the clamped centre pixel`, () => {
         expect(sampleCell(px, 4, 4, 8, 8, 4, mode)).toEqual([11, 22, 33])
       })
@@ -148,7 +181,7 @@ describe('sampleCell', () => {
     it('samples the bottom-right cell without reading past the array', () => {
       // 10x10 image, cellSize 5: last cell at (5, 5)
       const px = makePixels(10, 10, (x, y) => (x >= 5 && y >= 5 ? [70, 70, 70] : [0, 0, 0]))
-      for (const mode of ['centre', 'average', 'brightest']) {
+      for (const mode of ['centre', 'average', 'brightest', 'darkest']) {
         const [r, g, b] = sampleCell(px, 10, 10, 5, 5, 5, mode)
         expect(r).toBeCloseTo(70)
         expect(g).toBeCloseTo(70)

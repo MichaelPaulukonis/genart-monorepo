@@ -4,6 +4,7 @@
 
 import { computeGrid, outputSize } from './grid.js'
 import { sampleCell } from './sampler.js'
+import { transformColour } from './circle-colour.js'
 
 // p5's CENTER constant; a plain string so this module needs no p5 instance.
 const CENTER = 'center'
@@ -12,6 +13,9 @@ export function renderDots (target, source, settings) {
   if (!target || !source) return null
 
   const { cellsAcross, inset, outset, margin, circle, square, mode, background, outputWidth } = settings
+  // Defaults reproduce the single-colour render, so callers without these keys are unchanged.
+  const { circleMode = 'match', circleColour = 'same', ink = '#ffffff', swap = false } = settings
+  const sameMode = circleMode === 'match' || circleMode === mode
 
   source.loadPixels()
   const { pixels, width: imageWidth, height: imageHeight } = source
@@ -32,12 +36,22 @@ export function renderDots (target, source, settings) {
   target.noStroke()
   target.rectMode(CENTER)
   for (const cell of grid.cells) {
-    const [r, g, b] = sampleCell(pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, mode)
-    target.fill(r, g, b)
+    // Lazy so a shape that is off (after swap) costs no sampling.
+    let squareRGB = null
+    const sample = (m) => sampleCell(pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, m)
+    const getSquare = () => (squareRGB ??= sample(mode))
+    const getCircle = () => transformColour(sameMode ? getSquare() : sample(circleMode), circleColour, ink)
     const x = cell.cx * scale
     const y = cell.cy * scale
-    if (square) target.square(x, y, dotSize)
-    if (circle) target.circle(x, y, dotSize)
+    // Square first so the circle sits on top.
+    if (square) {
+      target.fill(...(swap ? getCircle() : getSquare()))
+      target.square(x, y, dotSize)
+    }
+    if (circle) {
+      target.fill(...(swap ? getSquare() : getCircle()))
+      target.circle(x, y, dotSize)
+    }
   }
   target.pop()
 

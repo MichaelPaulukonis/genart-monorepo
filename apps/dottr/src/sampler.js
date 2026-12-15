@@ -19,7 +19,7 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
   const cx = srcX + r
   const cy = srcY + r
 
-  if (mode !== 'average' && mode !== 'brightest') {
+  if (mode !== 'average' && mode !== 'brightest' && mode !== 'darkest') {
     return centrePixel(pixels, imageWidth, imageHeight, cx, cy)
   }
 
@@ -33,7 +33,8 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
   let sr = 0
   let sg = 0
   let sb = 0
-  let best = -1
+  const darkest = mode === 'darkest'
+  let best = darkest ? Infinity : -1
   let bi = -1
 
   for (let y = y0; y < y1; y++) {
@@ -52,7 +53,7 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
         sb += pb * pb
       } else {
         const luma = 0.299 * pr + 0.587 * pg + 0.114 * pb
-        if (luma > best) {
+        if (darkest ? luma < best : luma > best) {
           best = luma
           bi = i
         }
