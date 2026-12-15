@@ -474,6 +474,7 @@ describe('ClosedWalkGenerator - Fallback Generation', () => {
   it('throws if no viable walk exists due to insufficient images', () => {
     // With only 2 images, minimum requirement is 3 images
     expect(() => {
+      // eslint-disable-next-line no-new -- asserting the constructor throws
       new ClosedWalkGenerator({
         images: [0, 1],
         loopLength: 5

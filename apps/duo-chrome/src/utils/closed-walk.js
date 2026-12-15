@@ -137,7 +137,7 @@ export class ClosedWalkGenerator {
       const prevFrame = walk[walk.length - 2]
       const prevImages = new Set([prevFrame.a, prevFrame.b])
       const currentImages = new Set([current.a, current.b])
-      
+
       // Find images that appeared in both previous and current frames
       const consecutiveImages = new Set()
       for (const img of prevImages) {
@@ -145,7 +145,7 @@ export class ClosedWalkGenerator {
           consecutiveImages.add(img)
         }
       }
-      
+
       // Filter out candidates that contain any image that appeared in last 2 frames
       if (consecutiveImages.size > 0) {
         candidates = candidates.filter(candidate => {
@@ -208,7 +208,7 @@ export class ClosedWalkGenerator {
         const secondLastFrame = walk[walk.length - 2]
         const lastImages = new Set([lastFrame.a, lastFrame.b])
         const secondLastImages = new Set([secondLastFrame.a, secondLastFrame.b])
-        
+
         // Find images in both last frames
         const consecutiveInLast = new Set()
         for (const img of lastImages) {
@@ -216,7 +216,7 @@ export class ClosedWalkGenerator {
             consecutiveInLast.add(img)
           }
         }
-        
+
         // If startState contains an image that appeared in last 2 frames, can't close
         if (consecutiveInLast.has(startState.a) || consecutiveInLast.has(startState.b)) {
           continue
@@ -244,7 +244,7 @@ export class ClosedWalkGenerator {
    * Generate a closed walk with automatic fallback to shorter lengths if requested length is impossible.
    * Attempts to generate the requested loop length. If that fails after max attempts,
    * automatically tries progressively shorter lengths to find the longest viable loop.
-   * 
+   *
    * @returns {Object} Walk result with metadata including actual loopLength achieved
    * @throws Only if no valid closed walk can be generated at any length
    */
@@ -267,7 +267,7 @@ export class ClosedWalkGenerator {
         this.loopLength = tryLength
 
         const result = this.generate()
-        
+
         // Restore original length in metadata for reference
         result.metadata.requestedLoopLength = requestedLength
         result.metadata.achievedLoopLength = tryLength
@@ -353,7 +353,6 @@ export class ClosedWalkGenerator {
     this.currentState = this.stateHistory[index]
     return this.currentState
   }
-
 
   /**
    * Clear the adjacency graph cache

@@ -1,12 +1,12 @@
 {
   "env": {
     "browser": true,
-    "es2021": true,
+    "es2022": true,
     "p5js/p5": true
   },
   "extends": ["standard", "eslint:recommended", "plugin:p5js/p5"],
   "parserOptions": {
-    "ecmaVersion": 12,
+    "ecmaVersion": "latest",
     "sourceType": "module"
   },
   "plugins": ["p5js"],
