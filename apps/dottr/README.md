@@ -34,7 +34,7 @@ Tweakpane panel (top right):
 | mode | Sampling mode (see below). |
 | sampling: percentile / jitter / jitter scale / seed | Percentile mode settings (see below). |
 | background | Black or white. |
-| circle: mode / colour / ink / swap | Circle colour (see below). |
+| circle: mode / colour / ink / swap / core vs ring | Circle colour (see below). |
 | help | Key map. |
 
 Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so browser shortcuts still work):
@@ -49,6 +49,7 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 | `2` | Toggle circles |
 | `c` | Cycle circle colour |
 | `x` | Swap square/circle colours |
+| `o` | Toggle core vs ring |
 | `d` | Reset all settings to defaults |
 | `i` `?` `Esc` | Toggle help |
 
@@ -68,6 +69,7 @@ With both shapes on, each cell draws the square first and the circle on top, so 
 - **colour** (`c` cycles) - a transform of the circle's sample: `same`, `invert`, `complement` (hue rotated 180), `lighten`, `darken`, `contrast` (black or white by luma), or `fixed` (always the ink colour).
 - **ink** - the colour used by `fixed`.
 - **swap** (`x`) - trades the square's and circle's colours.
+- **core vs ring** (`o`) - splits the cell: the circle samples the inner disc, the square the corners outside it (same sampling mode for both unless the circle has its own). Flat areas merge into one colour; edges and texture show as circles. Only visible when squares or swap are on. In `centre` mode both shapes get the centre pixel. At cell sizes of 3 source pixels or less the corners are empty and the square falls back to the centre pixel.
 
 ## Output and saving
 

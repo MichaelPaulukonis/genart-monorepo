@@ -33,6 +33,7 @@
           <em>darkest</em> - the darkest pixel in the cell's circle, pops shadows;
           <em>percentile</em> - the pixel at a brightness rank (0 darkest, 100 brightest);
           <em>jitter</em> wobbles the rank per cell in smooth patches, <kbd>r</kbd> reseeds.
+          Under <em>core vs ring</em> the square samples the cell's corners instead of its circle.
         </li>
         <li>
           <strong>Grid</strong>: <em>cells across</em> sets the columns (rows follow the image
@@ -45,6 +46,9 @@
           separately (<em>match</em> = same as the square), <em>colour</em> (<kbd>c</kbd> cycles)
           transforms that sample (invert, complement, lighten, darken, contrast, or a
           <em>fixed</em> ink colour), and <em>swap</em> (<kbd>x</kbd>) trades the two shapes' colours.
+          <em>core vs ring</em> (<kbd>o</kbd>) splits the cell: the circle samples the inner disc,
+          the square the corners outside it, so flat areas merge and edges and texture show as
+          circles. It only shows when squares (<kbd>1</kbd>, off by default) or swap are on.
         </li>
         <li>
           <strong>Saving</strong> (<kbd>s</kbd>) writes the full-resolution mosaic, not the screen:

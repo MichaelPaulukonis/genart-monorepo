@@ -17,6 +17,7 @@ export const KEY_HELP = [
   ['2', 'toggle circles'],
   ['c', 'cycle circle colour'],
   ['x', 'swap square/circle colours'],
+  ['o', 'toggle core vs ring'],
   ['d', 'reset to defaults'],
   ['i ? Esc', 'toggle this help']
 ]
@@ -53,6 +54,9 @@ export function applyKey (key, settings, defaults) {
       return 'changed'
     case 'x':
       settings.swap = !settings.swap
+      return 'changed'
+    case 'o':
+      settings.ring = !settings.ring
       return 'changed'
     case 'd':
       Object.assign(settings, defaults)

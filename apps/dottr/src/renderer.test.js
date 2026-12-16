@@ -228,6 +228,78 @@ describe('renderDots', () => {
     })
   })
 
+  describe('core vs ring', () => {
+    // 10x10, one cell: white disc (pixel centres inside the inscribed circle), black corners.
+    // Pixel (3,1) sits inside the disc but off-centre; it is grey so a disc 'darkest'
+    // differs from the (white) centre pixel.
+    const SIZE = 10
+    const makeCoreRing = () => {
+      const source = makeSource(SIZE, SIZE, [0, 0, 0])
+      const r = SIZE / 2
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const dx = x + 0.5 - r
+          const dy = y + 0.5 - r
+          if (dx * dx + dy * dy <= r * r) source.pixels.set([255, 255, 255], (y * SIZE + x) * 4)
+        }
+      }
+      source.pixels.set([100, 100, 100], (1 * SIZE + 3) * 4)
+      return source
+    }
+    const ONE_CELL = { ...SETTINGS, cellsAcross: 1, square: true, circle: true }
+    const fills = (settings) => {
+      const target = makeTarget(SIZE, SIZE)
+      renderDots(target, makeCoreRing(), settings)
+      return named(target, 'fill').map(([, ...rgb]) => rgb)
+    }
+
+    beforeEach(() => { sampleCell.mockClear() })
+
+    it('square gets the corner colour, circle the disc colour', () => {
+      const [square, circle] = fills({ ...ONE_CELL, mode: 'brightest', circleMode: 'brightest', ring: true })
+      expect(square).toEqual([0, 0, 0])
+      expect(circle).toEqual([255, 255, 255])
+    })
+
+    it("circleMode 'match' or omitted samples the disc, not the centre pixel", () => {
+      for (const extra of [{ circleMode: 'match' }, {}]) {
+        const [square, circle] = fills({ ...ONE_CELL, mode: 'darkest', ring: true, ...extra })
+        expect(square).toEqual([0, 0, 0])
+        expect(circle).toEqual([100, 100, 100])
+      }
+    })
+
+    it('does not share one sample between shapes when modes match', () => {
+      fills({ ...ONE_CELL, mode: 'average', circleMode: 'average', ring: true })
+      expect(sampleCell).toHaveBeenCalledTimes(2)
+      expect(sampleCell.mock.calls.map((args) => args[8]).sort()).toEqual(['corners', 'disc'])
+    })
+
+    it('transforms the disc sample, then swap moves it to the square', () => {
+      const [square, circle] = fills({
+        ...ONE_CELL, mode: 'brightest', circleMode: 'brightest', circleColour: 'darken', swap: true, ring: true
+      })
+      expect(square.map(Math.round)).toEqual([153, 153, 153]) // darkened white disc
+      expect(circle).toEqual([0, 0, 0]) // untransformed black corners
+      const [sq2, ci2] = fills({ ...ONE_CELL, mode: 'darkest', circleColour: 'lighten', swap: true, ring: true })
+      expect(sq2.map(Math.round)).toEqual([162, 162, 162]) // lighten(100 grey disc darkest)
+      expect(ci2).toEqual([0, 0, 0])
+    })
+
+    it('ring off (or omitted) gives the existing output', () => {
+      for (const mode of ['centre', 'average', 'brightest', 'darkest', 'percentile']) {
+        const base = { ...ONE_CELL, mode, circleMode: 'match', circleColour: 'invert' }
+        expect(fills({ ...base, ring: false })).toEqual(fills(base))
+        const [square, circle] = fills(base)
+        expect(circle).toEqual(square.map((c) => 255 - c))
+      }
+    })
+
+    it('centre mode under ring gives the same square colour as before', () => {
+      expect(fills({ ...ONE_CELL, mode: 'centre', ring: true })[0]).toEqual(fills({ ...ONE_CELL, mode: 'centre' })[0])
+    })
+  })
+
   describe('percentile jitter', () => {
     // 64x64, 4x4 cells of 16px. Every cell holds the same horizontal grey ramp
     // (0, 16, ... 240), so cells only differ if the percentile rank differs.

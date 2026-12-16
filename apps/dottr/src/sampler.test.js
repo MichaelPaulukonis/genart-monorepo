@@ -289,6 +289,127 @@ describe('sampleCell', () => {
     })
   })
 
+  describe('region', () => {
+    const AREA_MODES = ['average', 'brightest', 'darkest', 'percentile']
+    const WHITE = [255, 255, 255]
+    const inDisc = (x, y, size) => {
+      const r = size / 2
+      const dx = x + 0.5 - r
+      const dy = y + 0.5 - r
+      return dx * dx + dy * dy <= r * r
+    }
+
+    for (const size of [7, 8]) {
+      it(`disc and corners partition a ${size}x${size} cell exactly`, () => {
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const px = makePixels(size, size, (u, v) => (u === x && v === y ? WHITE : BLACK))
+            const discSees = sampleCell(px, size, size, 0, 0, size, 'brightest', 50, 'disc')[0] === 255
+            const cornersSee = sampleCell(px, size, size, 0, 0, size, 'brightest', 50, 'corners')[0] === 255
+            expect(discSees !== cornersSee).toBe(true)
+            expect(discSees).toBe(inDisc(x, y, size))
+          }
+        }
+      })
+    }
+
+    describe('white disc on black corners (10x10)', () => {
+      const px = makePixels(10, 10, (x, y) => (inDisc(x, y, 10) ? WHITE : BLACK))
+
+      for (const mode of AREA_MODES) {
+        it(`${mode}: disc is white, corners are black`, () => {
+          const disc = sampleCell(px, 10, 10, 0, 0, 10, mode, 50, 'disc')
+          const corners = sampleCell(px, 10, 10, 0, 0, 10, mode, 50, 'corners')
+          disc.forEach((v) => expect(v).toBeCloseTo(255))
+          corners.forEach((v) => expect(v).toBeCloseTo(0))
+        })
+      }
+    })
+
+    it('brightest over corners ignores a brighter disc pixel', () => {
+      const px = makePixels(6, 6, (x, y) => {
+        if (x === 3 && y === 3) return WHITE
+        if (x === 0 && y === 0) return [50, 50, 50]
+        return BLACK
+      })
+      expect(sampleCell(px, 6, 6, 0, 0, 6, 'brightest', 50, 'corners')).toEqual([50, 50, 50])
+    })
+
+    it('darkest over corners ignores a darker disc pixel', () => {
+      const px = makePixels(6, 6, (x, y) => {
+        if (x === 3 && y === 3) return BLACK
+        if (x === 5 && y === 0) return [50, 50, 50]
+        return WHITE
+      })
+      expect(sampleCell(px, 6, 6, 0, 0, 6, 'darkest', 50, 'corners')).toEqual([50, 50, 50])
+    })
+
+    it('percentile over corners ranks only corner pixels', () => {
+      // 4x4 cell: corners are exactly (0,0) (3,0) (0,3) (3,3); greys 10/20/30/40, disc white
+      const cornerGrey = { '0,0': 30, '3,0': 10, '0,3': 40, '3,3': 20 }
+      const px = makePixels(4, 4, (x, y) => {
+        const v = cornerGrey[`${x},${y}`]
+        return v === undefined ? WHITE : [v, v, v]
+      })
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'percentile', 0, 'corners')).toEqual([10, 10, 10])
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'percentile', 50, 'corners')).toEqual([30, 30, 30])
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'percentile', 100, 'corners')).toEqual([40, 40, 40])
+    })
+
+    for (const size of [1, 2, 3]) {
+      it(`cellSize ${size} has no corners and falls back to the centre pixel`, () => {
+        const c = Math.floor(size / 2)
+        const px = makePixels(size, size, (x, y) => (x === c && y === c ? [11, 22, 33] : WHITE))
+        for (const mode of AREA_MODES) {
+          expect(sampleCell(px, size, size, 0, 0, size, mode, 50, 'corners')).toEqual([11, 22, 33])
+        }
+      })
+    }
+
+    it('cellSize 4 corners are exactly the 4 corner pixels', () => {
+      const isCorner = (x, y) => (x === 0 || x === 3) && (y === 0 || y === 3)
+      const px = makePixels(4, 4, (x, y) => (isCorner(x, y) ? [60, 60, 60] : WHITE))
+      for (const mode of AREA_MODES) {
+        const rgb = sampleCell(px, 4, 4, 0, 0, 4, mode, 50, 'corners')
+        rgb.forEach((v) => expect(v).toBeCloseTo(60))
+      }
+    })
+
+    it('edge-clipped cell with disc pixels but no in-bounds corners falls back to the centre pixel', () => {
+      // 2x2 image, cell (-2, -2) size 6: centre (1, 1), all 4 in-bounds pixels are in the disc
+      const px = makePixels(2, 2, (x, y) => (x === 1 && y === 1 ? [11, 22, 33] : WHITE))
+      for (const mode of AREA_MODES) {
+        expect(sampleCell(px, 2, 2, -2, -2, 6, mode, 50, 'corners')).toEqual([11, 22, 33])
+      }
+      // the disc does see pixels there (brightest picks white, not the centre pixel)
+      expect(sampleCell(px, 2, 2, -2, -2, 6, 'brightest', 50, 'disc')).toEqual(WHITE)
+    })
+
+    it('treats an unknown region as disc', () => {
+      const px = makePixels(10, 10, (x, y) => (inDisc(x, y, 10) ? WHITE : BLACK))
+      for (const mode of AREA_MODES) {
+        expect(sampleCell(px, 10, 10, 0, 0, 10, mode, 50, 'bogus'))
+          .toEqual(sampleCell(px, 10, 10, 0, 0, 10, mode, 50, 'disc'))
+      }
+    })
+
+    it('centre ignores region', () => {
+      const px = makePixels(4, 4, (x, y) => (x === 2 && y === 2 ? [10, 20, 30] : WHITE))
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'centre', 50, 'corners')).toEqual([10, 20, 30])
+      expect(sampleCell(px, 4, 4, 0, 0, 4, 'centre', 50, 'disc')).toEqual([10, 20, 30])
+    })
+
+    it('defaults to disc when region is omitted', () => {
+      const px = makePixels(8, 8, (x, y) => [(x * 37 + y * 11) % 256, (x * 13 + y * 59) % 256, (x * 71 + y * 7) % 256])
+      for (const mode of AREA_MODES) {
+        expect(sampleCell(px, 8, 8, 0, 0, 8, mode, 30))
+          .toEqual(sampleCell(px, 8, 8, 0, 0, 8, mode, 30, 'disc'))
+        expect(sampleCell(px, 8, 8, 0, 0, 8, mode, 30))
+          .not.toEqual(sampleCell(px, 8, 8, 0, 0, 8, mode, 30, 'corners'))
+      }
+    })
+  })
+
   it('accepts a plain array as well as a typed array', () => {
     const px = Array.from(makePixels(2, 2, solid([1, 2, 3])))
     expect(sampleCell(px, 2, 2, 0, 0, 2, 'centre')).toEqual([1, 2, 3])

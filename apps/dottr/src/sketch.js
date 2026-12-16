@@ -39,6 +39,7 @@ const CONFIG = {
   circleColour: 'same',
   ink: '#ffffff',
   swap: false,
+  ring: false,
   background: '#000'
 }
 
@@ -103,12 +104,15 @@ const sketch = (p) => {
 
     // Circle-on-top colour: own sampling mode ('match' = same as mode), a colour transform of
     // that sample, ink for the 'fixed' transform, and swap to trade square/circle colours.
+    // ring: circle samples the inner disc, square the cell corners - only visible when the square
+    // is drawn or swapped in, so it lives here rather than in 'sampling'.
     const listOf = (arr) => Object.fromEntries(arr.map((v) => [v, v]))
     const circle = pane.addFolder({ title: 'circle' })
     circle.addBinding(s, 'circleMode', { label: 'mode', options: listOf(['match', ...MODES]) })
     circle.addBinding(s, 'circleColour', { label: 'colour', options: listOf(CIRCLE_COLOURS) })
     circle.addBinding(s, 'ink')
     circle.addBinding(s, 'swap')
+    circle.addBinding(s, 'ring', { label: 'core vs ring' })
 
     // One read-only row per key; label = key, value = what it does.
     const help = pane.addFolder({ title: 'help', expanded: false })

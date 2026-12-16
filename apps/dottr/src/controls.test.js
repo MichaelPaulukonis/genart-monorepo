@@ -16,6 +16,7 @@ const DEFAULTS = {
   seed: 0,
   circleColour: 'same',
   swap: false,
+  ring: false,
   background: '#000'
 }
 
@@ -93,12 +94,21 @@ describe('applyKey', () => {
     expect(s.swap).toBe(false)
   })
 
+  it('o/O toggles ring on and back off', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('o', s, DEFAULTS)).toBe('changed')
+    expect(s.ring).toBe(true)
+    expect(applyKey('O', s, DEFAULTS)).toBe('changed')
+    expect(s.ring).toBe(false)
+  })
+
   it('d resets every setting to defaults in place', () => {
-    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, background: '#fff' }
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, ring: true, background: '#fff' }
     const ref = s
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toBe(ref)
     expect(s).toEqual(DEFAULTS)
+    expect(s.ring).toBe(false)
   })
 
   it('maps i, I, ? and Escape to help without touching settings', () => {

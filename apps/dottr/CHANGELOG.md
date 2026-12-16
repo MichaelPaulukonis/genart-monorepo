@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.0] - 2026-12-16
+
+### Added
+
+- **dottr:** core vs ring - the circle samples the cell's inner disc and the square the corners outside it, so flat areas merge and edges and texture show as circles. Toggle with `o` or the "core vs ring" checkbox in the circle folder; visible when squares or swap are on. Help dialog and README updated
+
 ## [2.2.0] - 2026-12-15
 
 ### Added

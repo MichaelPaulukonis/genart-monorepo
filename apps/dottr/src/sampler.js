@@ -7,6 +7,11 @@
 //
 // 'percentile' picks the pixel at a luma rank (0 darkest, 100 brightest) via a
 // counting sort on integer luma; pixels in the same bin count as equal.
+//
+// `region` picks which pixels an area mode reads: 'disc' (the inscribed circle) or
+// 'corners' (the cell minus the disc). Same pixel-centre test, so the two partition
+// the cell exactly. Unknown values act as 'disc'; 'centre' ignores region. An empty
+// region (e.g. corners at cellSize <= 3) falls back to the centre pixel.
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -22,7 +27,7 @@ function centrePixel (pixels, imageWidth, imageHeight, cx, cy) {
 const counts = new Uint32Array(256)
 const first = new Int32Array(256)
 
-export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode, pct = 50) {
+export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode, pct = 50, region = 'disc') {
   const r = cellSize / 2
   const cx = srcX + r
   const cy = srcY + r
@@ -32,6 +37,7 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
   }
 
   const r2 = r * r
+  const corners = region === 'corners'
   const x0 = Math.max(0, srcX)
   const y0 = Math.max(0, srcY)
   const x1 = Math.min(imageWidth, srcX + cellSize)
@@ -51,7 +57,8 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
     const dy = y + 0.5 - cy
     for (let x = x0; x < x1; x++) {
       const dx = x + 0.5 - cx
-      if (dx * dx + dy * dy > r2) continue
+      const inside = dx * dx + dy * dy <= r2
+      if (inside === corners) continue
       const i = (y * imageWidth + x) * 4
       const pr = pixels[i]
       const pg = pixels[i + 1]

@@ -16,8 +16,13 @@ export function renderDots (target, source, settings) {
   const { cellsAcross, inset, outset, margin, circle, square, mode, background, outputWidth } = settings
   // Defaults reproduce the single-colour render, so callers without these keys are unchanged.
   const { circleMode = 'match', circleColour = 'same', ink = '#ffffff', swap = false } = settings
-  const { percentile = 50, jitter = 0, jitterScale = 0.15, seed = 0 } = settings
-  const sameMode = circleMode === 'match' || circleMode === mode
+  const { percentile = 50, jitter = 0, jitterScale = 0.15, seed = 0, ring = false } = settings
+  // Resolve 'match' first: under ring the sameMode shortcut is off, and sampleCell
+  // would treat 'match' as unknown and return the centre pixel.
+  const circleSampleMode = circleMode === 'match' ? mode : circleMode
+  // Ring: square reads the corners, circle the disc, so they never share a sample.
+  const sameMode = !ring && circleSampleMode === mode
+  const squareRegion = ring ? 'corners' : 'disc'
 
   source.loadPixels()
   const { pixels, width: imageWidth, height: imageHeight } = source
@@ -45,12 +50,12 @@ export function renderDots (target, source, settings) {
       const offset = jitter > 0 ? jitter * valueNoise2D(cell.col * jitterScale, cell.row * jitterScale, seed) : 0
       return Math.min(100, Math.max(0, percentile + offset))
     }
-    const sample = (m) => sampleCell(
+    const sample = (m, region) => sampleCell(
       pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, m,
-      m === 'percentile' ? cellPct() : undefined
+      m === 'percentile' ? cellPct() : undefined, region
     )
-    const getSquare = () => (squareRGB ??= sample(mode))
-    const getCircle = () => transformColour(sameMode ? getSquare() : sample(circleMode), circleColour, ink)
+    const getSquare = () => (squareRGB ??= sample(mode, squareRegion))
+    const getCircle = () => transformColour(sameMode ? getSquare() : sample(circleSampleMode, 'disc'), circleColour, ink)
     const x = cell.cx * scale
     const y = cell.cy * scale
     // Square first so the circle sits on top.
