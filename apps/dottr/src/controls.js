@@ -2,7 +2,7 @@
 
 import { CIRCLE_COLOURS } from './circle-colour.js'
 
-export const MODES = ['centre', 'brightest', 'average', 'darkest']
+export const MODES = ['centre', 'brightest', 'average', 'darkest', 'percentile']
 
 export const BACKGROUNDS = { black: '#000', white: '#fff' }
 
@@ -12,6 +12,7 @@ export const KEY_HELP = [
   ['s', 'save PNG (full res)'],
   ['b', 'toggle background'],
   ['f', 'cycle sampling mode'],
+  ['r', 'new jitter seed'],
   ['1', 'toggle squares'],
   ['2', 'toggle circles'],
   ['c', 'cycle circle colour'],
@@ -37,6 +38,9 @@ export function applyKey (key, settings, defaults) {
       return 'changed'
     case 'f':
       settings.mode = MODES[(MODES.indexOf(settings.mode) + 1) % MODES.length]
+      return 'changed'
+    case 'r':
+      settings.seed = Math.floor(Math.random() * 1e6)
       return 'changed'
     case '1':
       settings.square = !settings.square

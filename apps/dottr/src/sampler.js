@@ -4,6 +4,9 @@
 //
 // Circle membership is tested at pixel centres (x + 0.5, y + 0.5) so the inscribed
 // circle is symmetric within the cell (integer coords would bias it up-left).
+//
+// 'percentile' picks the pixel at a luma rank (0 darkest, 100 brightest) via a
+// counting sort on integer luma; pixels in the same bin count as equal.
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -14,12 +17,17 @@ function centrePixel (pixels, imageWidth, imageHeight, cx, cy) {
   return [pixels[i], pixels[i + 1], pixels[i + 2]]
 }
 
-export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode) {
+// Reused across calls (sampleCell is synchronous). `first` needs no reset: a bin's
+// entry is only written when its count is 0, and only read when its count is > 0.
+const counts = new Uint32Array(256)
+const first = new Int32Array(256)
+
+export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSize, mode, pct = 50) {
   const r = cellSize / 2
   const cx = srcX + r
   const cy = srcY + r
 
-  if (mode !== 'average' && mode !== 'brightest' && mode !== 'darkest') {
+  if (mode !== 'average' && mode !== 'brightest' && mode !== 'darkest' && mode !== 'percentile') {
     return centrePixel(pixels, imageWidth, imageHeight, cx, cy)
   }
 
@@ -34,6 +42,8 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
   let sg = 0
   let sb = 0
   const darkest = mode === 'darkest'
+  const percentile = mode === 'percentile'
+  if (percentile) counts.fill(0)
   let best = darkest ? Infinity : -1
   let bi = -1
 
@@ -53,7 +63,11 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
         sb += pb * pb
       } else {
         const luma = 0.299 * pr + 0.587 * pg + 0.114 * pb
-        if (darkest ? luma < best : luma > best) {
+        if (percentile) {
+          const bin = clamp(Math.round(luma), 0, 255)
+          if (counts[bin] === 0) first[bin] = i
+          counts[bin]++
+        } else if (darkest ? luma < best : luma > best) {
           best = luma
           bi = i
         }
@@ -65,6 +79,17 @@ export function sampleCell (pixels, imageWidth, imageHeight, srcX, srcY, cellSiz
 
   if (mode === 'average') {
     return [Math.sqrt(sr / count), Math.sqrt(sg / count), Math.sqrt(sb / count)]
+  }
+  if (percentile) {
+    const p = clamp(Number.isFinite(pct) ? pct : 50, 0, 100)
+    const k = Math.round(p / 100 * (count - 1))
+    let acc = 0
+    for (let b = 0; b < 256; b++) {
+      if ((acc += counts[b]) > k) {
+        bi = first[b]
+        break
+      }
+    }
   }
   return [pixels[bi], pixels[bi + 1], pixels[bi + 2]]
 }

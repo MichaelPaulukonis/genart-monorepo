@@ -1,5 +1,12 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderDots } from './renderer.js'
+import { sampleCell } from './sampler.js'
+
+// Pass-through spy so tests can count samples per cell.
+vi.mock('./sampler.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, sampleCell: vi.fn(actual.sampleCell) }
+})
 
 // Fake p5.Graphics: records every drawing call as [name, ...args].
 const makeTarget = (width = 1, height = 1) => {
@@ -218,6 +225,87 @@ describe('renderDots', () => {
       const target = makeTarget(4, 4)
       renderDots(target, makeTwoTone(), { ...ONE_CELL, circle: false, mode: 'centre', circleMode: 'darkest', circleColour: 'invert', swap: true })
       expect(drawn(target)).toEqual([['fill', 245, 235, 225], ['square', 2, 2, 4]])
+    })
+  })
+
+  describe('percentile jitter', () => {
+    // 64x64, 4x4 cells of 16px. Every cell holds the same horizontal grey ramp
+    // (0, 16, ... 240), so cells only differ if the percentile rank differs.
+    const CELL = 16
+    const makeRamp = () => {
+      const source = makeSource(64, 64)
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const v = (x % CELL) * 16
+          source.pixels.set([v, v, v], (y * 64 + x) * 4)
+        }
+      }
+      return source
+    }
+    const BASE = { ...SETTINGS, cellsAcross: 4, mode: 'percentile' }
+    const JITTERY = { ...BASE, jitter: 50, jitterScale: 1 }
+    const fills = (settings) => {
+      const target = makeTarget(64, 64)
+      renderDots(target, makeRamp(), settings)
+      return named(target, 'fill').map(([, ...rgb]) => rgb)
+    }
+    const distinct = (list) => new Set(list.map(String)).size
+
+    beforeEach(() => { sampleCell.mockClear() })
+
+    it('jitter 0 gives one uniform fill across identical cells', () => {
+      const out = fills({ ...BASE, percentile: 80 })
+      expect(out).toHaveLength(16)
+      expect(distinct(out)).toBe(1)
+    })
+
+    it('percentile choice visibly changes the colour', () => {
+      expect(fills({ ...BASE, percentile: 10 })[0]).not.toEqual(fills({ ...BASE, percentile: 90 })[0])
+    })
+
+    it('jitter > 0 varies fills across identical cells', () => {
+      expect(distinct(fills(JITTERY))).toBeGreaterThan(1)
+    })
+
+    it('same seed gives identical fills, a different seed different fills', () => {
+      expect(fills({ ...JITTERY, seed: 7 })).toEqual(fills({ ...JITTERY, seed: 7 }))
+      expect(fills({ ...JITTERY, seed: 7 })).not.toEqual(fills({ ...JITTERY, seed: 8 }))
+    })
+
+    it('jitter has no effect in non-percentile modes', () => {
+      for (const mode of ['centre', 'average', 'brightest', 'darkest']) {
+        expect(fills({ ...JITTERY, mode, seed: 3 })).toEqual(fills({ ...BASE, mode }))
+      }
+    })
+
+    it("circleMode 'percentile' jitters only the circle when the square uses another mode", () => {
+      const settings = { ...JITTERY, mode: 'centre', circleMode: 'percentile', square: true }
+      const out = fills(settings)
+      const squares = out.filter((_, i) => i % 2 === 0)
+      const circles = out.filter((_, i) => i % 2 === 1)
+      expect(distinct(squares)).toBe(1)
+      expect(distinct(circles)).toBeGreaterThan(1)
+
+      // swap exchanges which shape gets the jittered colour
+      const swapped = fills({ ...settings, swap: true })
+      expect(swapped.filter((_, i) => i % 2 === 0)).toEqual(circles)
+      expect(swapped.filter((_, i) => i % 2 === 1)).toEqual(squares)
+    })
+
+    it('both shapes in percentile share one sample per cell', () => {
+      const out = fills({ ...JITTERY, square: true, circleMode: 'percentile' })
+      expect(sampleCell).toHaveBeenCalledTimes(16)
+      for (let i = 0; i < out.length; i += 2) expect(out[i]).toEqual(out[i + 1])
+    })
+
+    it('skips sampling for shapes that are off', () => {
+      fills({ ...JITTERY, circle: false, square: false })
+      expect(sampleCell).not.toHaveBeenCalled()
+    })
+
+    it('legacy settings without the new keys sample at the 50th percentile', () => {
+      expect(fills(BASE)).toEqual(fills({ ...BASE, percentile: 50, jitter: 0, jitterScale: 0.15, seed: 0 }))
+      expect(sampleCell.mock.calls.every((args) => args[7] === 50)).toBe(true)
     })
   })
 })

@@ -152,10 +152,109 @@ describe('sampleCell', () => {
     })
   })
 
+  describe('percentile', () => {
+    const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b
+
+    // 2x2 cell (all 4 pixels inside the circle), greys 10/20/30/40 in shuffled order
+    const ramp4 = makePixels(2, 2, (x, y) => {
+      const v = [30, 10, 40, 20][y * 2 + x]
+      return [v, v, v]
+    })
+
+    it('picks rank 0 / middle / last at p0 / p50 / p100', () => {
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', 0)).toEqual([10, 10, 10])
+      // k = round(0.5 * 3) = 2 -> third darkest
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', 50)).toEqual([30, 30, 30])
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', 100)).toEqual([40, 40, 40])
+    })
+
+    it('ranks a larger horizontal grey ramp', () => {
+      // 5x1 image of greys 0..200; cell (0, -2) size 5 has centre (2.5, 0.5),
+      // so the only in-bounds row is row 0 and all 5 pixels lie within r = 2.5
+      const px = makePixels(5, 1, (x) => [x * 50, x * 50, x * 50])
+      expect(sampleCell(px, 5, 1, 0, -2, 5, 'percentile', 0)).toEqual([0, 0, 0])
+      expect(sampleCell(px, 5, 1, 0, -2, 5, 'percentile', 25)).toEqual([50, 50, 50])
+      expect(sampleCell(px, 5, 1, 0, -2, 5, 'percentile', 50)).toEqual([100, 100, 100])
+      expect(sampleCell(px, 5, 1, 0, -2, 5, 'percentile', 75)).toEqual([150, 150, 150])
+      expect(sampleCell(px, 5, 1, 0, -2, 5, 'percentile', 100)).toEqual([200, 200, 200])
+    })
+
+    it('p0 / p100 match darkest / brightest luma within 1', () => {
+      const px = makePixels(8, 8, (x, y) => [(x * 37 + y * 11) % 256, (x * 13 + y * 59) % 256, (x * 71 + y * 7) % 256])
+      const p0 = sampleCell(px, 8, 8, 0, 0, 8, 'percentile', 0)
+      const p100 = sampleCell(px, 8, 8, 0, 0, 8, 'percentile', 100)
+      expect(Math.abs(luma(p0) - luma(sampleCell(px, 8, 8, 0, 0, 8, 'darkest')))).toBeLessThanOrEqual(1)
+      expect(Math.abs(luma(p100) - luma(sampleCell(px, 8, 8, 0, 0, 8, 'brightest')))).toBeLessThanOrEqual(1)
+    })
+
+    it('counts tied luma bins cumulatively', () => {
+      // 4 pixels: three at 50, one at 200 -> ranks 0..2 are 50, rank 3 is 200
+      const px = makePixels(2, 2, (x, y) => (x === 1 && y === 1 ? [200, 200, 200] : [50, 50, 50]))
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 0)).toEqual([50, 50, 50])
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 60)).toEqual([50, 50, 50]) // k = 2
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 90)).toEqual([200, 200, 200]) // k = 3
+    })
+
+    it('never returns an empty bin at p0 / p100 when bins 0 and 255 are empty', () => {
+      const px = makePixels(2, 2, (x) => (x === 0 ? [90, 90, 90] : [160, 160, 160]))
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 0)).toEqual([90, 90, 90])
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 100)).toEqual([160, 160, 160])
+    })
+
+    it('resets counts between consecutive calls on different cells', () => {
+      // left cell all dark, right cell all light: a stale count would leak the dark bin
+      const px = makePixels(4, 2, (x) => (x < 2 ? [5, 5, 5] : [250, 250, 250]))
+      expect(sampleCell(px, 4, 2, 0, 0, 2, 'percentile', 0)).toEqual([5, 5, 5])
+      expect(sampleCell(px, 4, 2, 2, 0, 2, 'percentile', 0)).toEqual([250, 250, 250])
+      expect(sampleCell(px, 4, 2, 0, 0, 2, 'percentile', 100)).toEqual([5, 5, 5])
+    })
+
+    it('treats NaN / non-finite pct as 50 and clamps out-of-range pct', () => {
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', NaN)).toEqual([30, 30, 30])
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', Infinity)).toEqual([30, 30, 30])
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', -50)).toEqual([10, 10, 10])
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile', 500)).toEqual([40, 40, 40])
+    })
+
+    it('defaults pct to 50 when omitted', () => {
+      expect(sampleCell(ramp4, 2, 2, 0, 0, 2, 'percentile')).toEqual([30, 30, 30])
+    })
+
+    it('handles plain-array pixel values over 255 without reading out of bounds', () => {
+      const px = [1000, 1000, 1000, 255, 400, 0, 0, 255, 0, 0, 0, 255, 10, 10, 10, 255]
+      for (const pct of [0, 50, 100, NaN, -1, 101]) {
+        const rgb = sampleCell(px, 2, 2, 0, 0, 2, 'percentile', pct)
+        expect(rgb).toHaveLength(3)
+        rgb.forEach((v) => expect(Number.isFinite(v)).toBe(true))
+        const cellPixels = [[1000, 1000, 1000], [400, 0, 0], [0, 0, 0], [10, 10, 10]]
+        expect(cellPixels).toContainEqual(rgb)
+      }
+      expect(sampleCell(px, 2, 2, 0, 0, 2, 'percentile', 100)).toEqual([1000, 1000, 1000])
+    })
+
+    it('always returns a real pixel from inside the cell circle', () => {
+      const px = makePixels(6, 6, (x, y) => [(x * 40 + y * 3) % 256, (y * 45) % 256, (x * y * 9) % 256])
+      const inCircle = []
+      for (let y = 0; y < 6; y++) {
+        for (let x = 0; x < 6; x++) {
+          const dx = x + 0.5 - 3
+          const dy = y + 0.5 - 3
+          if (dx * dx + dy * dy <= 9) {
+            const i = (y * 6 + x) * 4
+            inCircle.push([px[i], px[i + 1], px[i + 2]])
+          }
+        }
+      }
+      for (let pct = 0; pct <= 100; pct += 5) {
+        expect(inCircle).toContainEqual(sampleCell(px, 6, 6, 0, 0, 6, 'percentile', pct))
+      }
+    })
+  })
+
   describe('cellSize === 1', () => {
     const px = makePixels(3, 3, (x, y) => [x * 10, y * 10, 99])
 
-    for (const mode of ['centre', 'average', 'brightest', 'darkest']) {
+    for (const mode of ['centre', 'average', 'brightest', 'darkest', 'percentile']) {
       it(`${mode} returns the single pixel`, () => {
         const [r, g, b] = sampleCell(px, 3, 3, 2, 1, 1, mode)
         expect(r).toBeCloseTo(20)
@@ -170,7 +269,7 @@ describe('sampleCell', () => {
     // so average/brightest/darkest fall back to the (clamped) centre pixel.
     const px = makePixels(4, 4, (x, y) => (x === 3 && y === 3 ? [11, 22, 33] : [0, 0, 0]))
 
-    for (const mode of ['average', 'brightest', 'darkest']) {
+    for (const mode of ['average', 'brightest', 'darkest', 'percentile']) {
       it(`${mode} falls back to the clamped centre pixel`, () => {
         expect(sampleCell(px, 4, 4, 8, 8, 4, mode)).toEqual([11, 22, 33])
       })
@@ -181,7 +280,7 @@ describe('sampleCell', () => {
     it('samples the bottom-right cell without reading past the array', () => {
       // 10x10 image, cellSize 5: last cell at (5, 5)
       const px = makePixels(10, 10, (x, y) => (x >= 5 && y >= 5 ? [70, 70, 70] : [0, 0, 0]))
-      for (const mode of ['centre', 'average', 'brightest', 'darkest']) {
+      for (const mode of ['centre', 'average', 'brightest', 'darkest', 'percentile']) {
         const [r, g, b] = sampleCell(px, 10, 10, 5, 5, 5, mode)
         expect(r).toBeCloseTo(70)
         expect(g).toBeCloseTo(70)

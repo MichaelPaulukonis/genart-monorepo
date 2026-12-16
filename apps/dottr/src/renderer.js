@@ -5,6 +5,7 @@
 import { computeGrid, outputSize } from './grid.js'
 import { sampleCell } from './sampler.js'
 import { transformColour } from './circle-colour.js'
+import { valueNoise2D } from './noise.js'
 
 // p5's CENTER constant; a plain string so this module needs no p5 instance.
 const CENTER = 'center'
@@ -15,6 +16,7 @@ export function renderDots (target, source, settings) {
   const { cellsAcross, inset, outset, margin, circle, square, mode, background, outputWidth } = settings
   // Defaults reproduce the single-colour render, so callers without these keys are unchanged.
   const { circleMode = 'match', circleColour = 'same', ink = '#ffffff', swap = false } = settings
+  const { percentile = 50, jitter = 0, jitterScale = 0.15, seed = 0 } = settings
   const sameMode = circleMode === 'match' || circleMode === mode
 
   source.loadPixels()
@@ -38,7 +40,15 @@ export function renderDots (target, source, settings) {
   for (const cell of grid.cells) {
     // Lazy so a shape that is off (after swap) costs no sampling.
     let squareRGB = null
-    const sample = (m) => sampleCell(pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, m)
+    // Percentile rank drifts per cell by smooth noise; only computed when a drawn shape needs it.
+    const cellPct = () => {
+      const offset = jitter > 0 ? jitter * valueNoise2D(cell.col * jitterScale, cell.row * jitterScale, seed) : 0
+      return Math.min(100, Math.max(0, percentile + offset))
+    }
+    const sample = (m) => sampleCell(
+      pixels, imageWidth, imageHeight, cell.srcX, cell.srcY, grid.cellSize, m,
+      m === 'percentile' ? cellPct() : undefined
+    )
     const getSquare = () => (squareRGB ??= sample(mode))
     const getCircle = () => transformColour(sameMode ? getSquare() : sample(circleMode), circleColour, ink)
     const x = cell.cx * scale

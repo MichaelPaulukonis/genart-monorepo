@@ -10,6 +10,10 @@ const DEFAULTS = {
   circle: true,
   square: false,
   mode: 'average',
+  percentile: 50,
+  jitter: 0,
+  jitterScale: 0.15,
+  seed: 0,
   circleColour: 'same',
   swap: false,
   background: '#000'
@@ -41,13 +45,26 @@ describe('applyKey', () => {
     expect(seen).toEqual([...MODES.slice(1), MODES[0]])
   })
 
-  it('cycles centre -> brightest -> average -> darkest -> centre', () => {
-    expect(MODES).toEqual(['centre', 'brightest', 'average', 'darkest'])
+  it('cycles centre -> brightest -> average -> darkest -> percentile -> centre', () => {
+    expect(MODES).toEqual(['centre', 'brightest', 'average', 'darkest', 'percentile'])
     const s = { ...DEFAULTS, mode: 'average' }
     applyKey('f', s, DEFAULTS)
     expect(s.mode).toBe('darkest')
     applyKey('f', s, DEFAULTS)
+    expect(s.mode).toBe('percentile')
+    applyKey('f', s, DEFAULTS)
     expect(s.mode).toBe('centre')
+  })
+
+  it('r/R reseeds jitter with an integer in [0, 1e6)', () => {
+    const s = { ...DEFAULTS }
+    const spy = vi.spyOn(Math, 'random').mockReturnValueOnce(0.123456789).mockReturnValueOnce(0.9999999)
+    expect(applyKey('r', s, DEFAULTS)).toBe('changed')
+    expect(s.seed).toBe(123456)
+    expect(applyKey('R', s, DEFAULTS)).toBe('changed')
+    expect(s.seed).toBe(999999)
+    expect(Number.isInteger(s.seed)).toBe(true)
+    spy.mockRestore()
   })
 
   it('1 toggles squares, 2 toggles circles', () => {
@@ -77,7 +94,7 @@ describe('applyKey', () => {
   })
 
   it('d resets every setting to defaults in place', () => {
-    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'centre', circleColour: 'invert', swap: true, background: '#fff' }
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, background: '#fff' }
     const ref = s
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toBe(ref)

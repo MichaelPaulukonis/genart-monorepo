@@ -31,6 +31,10 @@ const CONFIG = {
   circle: true,
   square: false,
   mode: 'average',
+  percentile: 50,
+  jitter: 0,
+  jitterScale: 0.15,
+  seed: 0,
   circleMode: 'match',
   circleColour: 'same',
   ink: '#ffffff',
@@ -84,6 +88,15 @@ const sketch = (p) => {
     shapes.addBinding(s, 'square')
 
     pane.addBinding(s, 'mode', { options: Object.fromEntries(MODES.map((m) => [m, m])) })
+
+    // Percentile mode: brightness rank (0 darkest, 100 brightest), plus a seeded noise wobble of
+    // up to `jitter` percentile points whose patch size is `jitterScale` (fraction of the grid).
+    const sampling = pane.addFolder({ title: 'sampling' })
+    sampling.addBinding(s, 'percentile', { min: 0, max: 100, step: 1 })
+    sampling.addBinding(s, 'jitter', { min: 0, max: 50, step: 1 })
+    sampling.addBinding(s, 'jitterScale', { label: 'jitter scale', min: 0.01, max: 1, step: 0.01 })
+    sampling.addBinding(s, 'seed', { step: 1 })
+
     // view: 'text' stops Tweakpane auto-detecting '#000' as a colour picker (which also rewrites it to
     // '#000000' and breaks the 'b' toggle); the string plugin then renders a list from `options`.
     pane.addBinding(s, 'background', { view: 'text', options: BACKGROUNDS })

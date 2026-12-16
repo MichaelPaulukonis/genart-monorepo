@@ -32,6 +32,7 @@ Tweakpane panel (top right):
 | output width px | Width of the saved image (500-6000, default 2000). |
 | shapes: circle / square | Which shape(s) to draw per cell. |
 | mode | Sampling mode (see below). |
+| sampling: percentile / jitter / jitter scale / seed | Percentile mode settings (see below). |
 | background | Black or white. |
 | circle: mode / colour / ink / swap | Circle colour (see below). |
 | help | Key map. |
@@ -43,6 +44,7 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 | `s` | Save PNG (full res) |
 | `b` | Toggle background black/white |
 | `f` | Cycle sampling mode |
+| `r` | New jitter seed (percentile mode) |
 | `1` | Toggle squares |
 | `2` | Toggle circles |
 | `c` | Cycle circle colour |
@@ -56,6 +58,7 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 - **brightest** - the brightest pixel inside the cell's inscribed circle, by Rec.601 luma (`0.299R + 0.587G + 0.114B`). Pops highlights.
 - **average** (default) - RMS average over the inscribed circle (square each channel, mean, square root). A plain mean of sRGB values comes out too dark; RMS is a cheap approximation of averaging in linear light. Sampling the inscribed circle rather than the full cell matches the shape that gets drawn.
 - **darkest** - the darkest pixel inside the inscribed circle, by the same Rec.601 luma as brightest. Pops shadows and dark lines.
+- **percentile** - the pixel at a brightness rank inside the inscribed circle: 0 is (about) darkest, 50 the median, 100 (about) brightest. Always a real pixel from the cell, and less outlier-prone than the extremes at e.g. 10 or 90. *jitter* (0-50 points) wobbles the rank per cell using smooth seeded value noise, so the variation forms patches rather than static; *jitter scale* sets the patch size and *seed* (or `r`) picks the noise field. Flat areas barely change - every rank is the same colour there - so variation shows up at edges and texture.
 
 ## Circle colour
 
@@ -80,6 +83,7 @@ Filenames: `dottr.<image>.<datestring>-NNNNNN.png`, where `<image>` is the sourc
 src/
   grid.js           pure grid math: cell positions, canvas size, output scale
   sampler.js        pure per-cell colour sampling over the flat RGBA array (no p5 objects, no per-pixel allocation)
+  noise.js          pure seeded 2D value noise for percentile jitter
   renderer.js       draws the mosaic into the buffer using grid + sampler
   circle-colour.js  pure circle colour transforms
   controls.js       pure key -> settings mapping, key help, filename helpers

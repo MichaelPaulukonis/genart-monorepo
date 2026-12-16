@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0] - 2026-12-15
+
+### Added
+
+- **dottr:** `percentile` sampling mode - picks the pixel at a brightness rank (0 darkest, 50 median, 100 brightest) inside the inscribed circle; less outlier-prone than brightest/darkest and always a real pixel from the cell. `f` now cycles centre, brightest, average, darkest, percentile
+- **dottr:** percentile jitter - smooth seeded value noise wobbles the rank per cell (jitter 0-50, jitter scale, seed), so variation forms patches rather than static; new "sampling" pane folder, `r` picks a new seed; help dialog and README updated
+
 ## [2.1.0] - 2026-12-14
 
 ### Added
