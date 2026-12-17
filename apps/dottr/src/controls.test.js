@@ -18,6 +18,16 @@ const DEFAULTS = {
   swap: false,
   ring: false,
   seams: false,
+  scribble: false,
+  roughness: 1,
+  hachureGap: 3.5,
+  hachureAngle: 135,
+  angleJitter: 0,
+  angleScale: 0.15,
+  circleAngleOffset: 0,
+  squareOutline: false,
+  circleOutline: true,
+  scribbleWeight: 2,
   background: '#000'
 }
 
@@ -111,13 +121,30 @@ describe('applyKey', () => {
     expect(s.seams).toBe(false)
   })
 
+  it('z/Z toggles scribble on and back off', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('z', s, DEFAULTS)).toBe('changed')
+    expect(s.scribble).toBe(true)
+    expect(applyKey('Z', s, DEFAULTS)).toBe('changed')
+    expect(s.scribble).toBe(false)
+  })
+
+  it('d resets scribble and its settings', () => {
+    const s = { ...DEFAULTS, scribble: true, roughness: 3, hachureGap: 10, hachureAngle: 45, scribbleWeight: 6 }
+    expect(applyKey('d', s, DEFAULTS)).toBe('changed')
+    expect(s).toEqual(DEFAULTS)
+    expect(s.scribble).toBe(false)
+  })
+
   it('d resets every setting to defaults in place', () => {
-    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, ring: true, seams: true, background: '#fff' }
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, ring: true, seams: true, angleJitter: 40, angleScale: 0.8, circleAngleOffset: 90, background: '#fff' }
     const ref = s
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toBe(ref)
     expect(s).toEqual(DEFAULTS)
     expect(s.ring).toBe(false)
+    expect(s.angleJitter).toBe(0)
+    expect(s.circleAngleOffset).toBe(0)
   })
 
   it('maps i, I, ? and Escape to help without touching settings', () => {
@@ -128,7 +155,7 @@ describe('applyKey', () => {
 
   it('returns null for keys it does not own', () => {
     const s = { ...DEFAULTS }
-    expect(applyKey('z', s, DEFAULTS)).toBe(null)
+    expect(applyKey('q', s, DEFAULTS)).toBe(null)
     expect(applyKey('Shift', s, DEFAULTS)).toBe(null)
     expect(s).toEqual(DEFAULTS)
   })
@@ -138,6 +165,11 @@ describe('KEY_HELP', () => {
   // Keeps the help (dialog + Tweakpane) honest: every listed key does something, and every
   // single-character key applyKey owns is listed.
   const listed = KEY_HELP.flatMap(([keys]) => keys.split(' ').map((k) => (k === 'Esc' ? 'Escape' : k)))
+
+  it('lists z for scribble and r as new seed', () => {
+    expect(KEY_HELP.find(([k]) => k === 'z')).toBeTruthy()
+    expect(KEY_HELP.find(([k]) => k === 'r')[1]).toBe('new seed')
+  })
 
   it('lists only keys applyKey handles', () => {
     for (const k of listed) expect(applyKey(k, { ...DEFAULTS }, DEFAULTS)).not.toBe(null)

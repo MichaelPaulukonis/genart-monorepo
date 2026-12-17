@@ -32,7 +32,7 @@
           <em>average</em> (default) - RMS average over the cell's circle;
           <em>darkest</em> - the darkest pixel in the cell's circle, pops shadows;
           <em>percentile</em> - the pixel at a brightness rank (0 darkest, 100 brightest);
-          <em>jitter</em> wobbles the rank per cell in smooth patches, <kbd>r</kbd> reseeds.
+          <em>jitter</em> wobbles the rank per cell in smooth patches, <kbd>r</kbd> picks a new seed.
           Under <em>core vs ring</em> the square samples the cell's corners instead of its circle.
         </li>
         <li>
@@ -50,6 +50,17 @@
           <em>core vs ring</em> (<kbd>o</kbd>) splits the cell: the circle samples the inner disc,
           the square the corners outside it, so flat areas merge and edges and texture show as
           circles. It only shows when squares (<kbd>1</kbd>, off by default) or swap are on.
+        </li>
+        <li>
+          <strong>Scribble</strong> (<kbd>z</kbd>): draws every shape hand-drawn style -
+          parallel hatch lines in its colour, with the background showing between them, plus a
+          wobbly outline (<em>circle outline</em> on, <em>square outline</em> off by default). The
+          <em>scribble</em> folder sets the wobble (<em>roughness</em>), hatch gap,
+          angle and line weight. <em>angle jitter</em> lets each cell's hatch angle drift (low
+          <em>angle scale</em> = smooth flow, high = cell-to-cell chaos) and <em>circle angle +</em>
+          turns the circle's hatching against the square's (90 = crosshatch);
+          <kbd>r</kbd> (new seed) rerolls the wobble and the angles. <em>seams</em> has no
+          effect while scribble is on.
         </li>
         <li>
           <strong>Saving</strong> (<kbd>s</kbd>) writes the full-resolution mosaic, not the screen:

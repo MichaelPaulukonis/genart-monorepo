@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderDots } from './renderer.js'
 import { sampleCell } from './sampler.js'
+import { valueNoise2D } from './noise.js'
 
 // Pass-through spy so tests can count samples per cell.
 vi.mock('./sampler.js', async (importOriginal) => {
@@ -8,12 +9,35 @@ vi.mock('./sampler.js', async (importOriginal) => {
   return { ...actual, sampleCell: vi.fn(actual.sampleCell) }
 })
 
+// Pass-through wrapper: records the angle of every scribbleFilling call (the emitted spline
+// geometry can't recover it). Tests clear the log before each render they inspect.
+// Also records which outlines were drawn.
+const { fillAngles, outlines } = vi.hoisted(() => ({ fillAngles: [], outlines: [] }))
+vi.mock('./scribble.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  const createScribble = (...args) => {
+    const s = actual.createScribble(...args)
+    const scribbleFilling = (xs, ys, gap, angle) => {
+      fillAngles.push(angle)
+      return s.scribbleFilling(xs, ys, gap, angle)
+    }
+    const scribbleRect = (...a) => { outlines.push('rect'); return s.scribbleRect(...a) }
+    const scribbleEllipse = (...a) => { outlines.push('ellipse'); return s.scribbleEllipse(...a) }
+    return { ...s, scribbleFilling, scribbleRect, scribbleEllipse }
+  }
+  return { ...actual, createScribble }
+})
+
 // Fake p5.Graphics: records every drawing call as [name, ...args].
 const makeTarget = (width = 1, height = 1) => {
   const calls = []
   const target = { width, height, calls }
   const record = (name) => (...args) => { calls.push([name, ...args]) }
-  for (const name of ['background', 'push', 'pop', 'noStroke', 'rectMode', 'fill', 'square', 'rect', 'circle']) {
+  const names = [
+    'background', 'push', 'pop', 'noStroke', 'rectMode', 'fill', 'square', 'rect', 'circle',
+    'noFill', 'stroke', 'strokeWeight', 'beginShape', 'splineVertex', 'splineProperty', 'endShape'
+  ]
+  for (const name of names) {
     target[name] = record(name)
   }
   target.resizeCanvas = (w, h) => {
@@ -401,6 +425,240 @@ describe('renderDots', () => {
     it('legacy settings without the new keys sample at the 50th percentile', () => {
       expect(fills(BASE)).toEqual(fills({ ...BASE, percentile: 50, jitter: 0, jitterScale: 0.15, seed: 0 }))
       expect(sampleCell.mock.calls.every((args) => args[7] === 50)).toBe(true)
+    })
+  })
+
+  describe('scribble', () => {
+    const EXCLUDE = Symbol('exclude')
+    const CONSTANTS = { EXCLUDE }
+    const SCRIBBLE = { ...SETTINGS, square: true, circle: true, scribble: true, outputWidth: 2000 }
+    const run = (settings, source = makeSource(8, 4)) => {
+      const target = makeTarget()
+      renderDots(target, source, settings, CONSTANTS)
+      return target
+    }
+    // Splines drawn between consecutive stroke calls, i.e. per shape.
+    const splinesPerStroke = (target) => {
+      const counts = []
+      for (const [n] of target.calls) {
+        if (n === 'stroke') counts.push(0)
+        else if (n === 'beginShape') counts[counts.length - 1]++
+      }
+      return counts
+    }
+
+    it('scribble: false gives the same call log as omitting it, even with constants', () => {
+      const plain = makeTarget()
+      renderDots(plain, makeSource(8, 4), { ...SETTINGS, square: true, outputWidth: 80 })
+      const off = makeTarget()
+      renderDots(off, makeSource(8, 4), { ...SETTINGS, square: true, outputWidth: 80, scribble: false }, CONSTANTS)
+      expect(off.calls).toEqual(plain.calls)
+      expect(named(off, 'splineVertex')).toEqual([])
+    })
+
+    it('draws outlines and hatching with strokes only, no fill or solid shapes', () => {
+      const target = run(SCRIBBLE)
+      for (const n of ['fill', 'square', 'rect', 'circle', 'noStroke']) expect(named(target, n)).toEqual([])
+      expect(named(target, 'noFill').length).toBeGreaterThan(0)
+      // 2 cells x (square + circle), each in the sampled colour
+      expect(named(target, 'stroke')).toEqual(Array(4).fill(['stroke', 10, 20, 30]))
+      const splines = named(target, 'beginShape').length
+      expect(named(target, 'endShape')).toHaveLength(splines)
+      expect(named(target, 'splineProperty')).toEqual(Array(splines).fill(['splineProperty', 'ends', EXCLUDE]))
+      expect(target.calls.at(-1)).toEqual(['pop'])
+    })
+
+    it('circle-only draws the wobbly ellipse plus hatch lines', () => {
+      const target = run({ ...SCRIBBLE, square: false })
+      const counts = splinesPerStroke(target)
+      expect(counts).toHaveLength(2)
+      // scribbleEllipse = 2 splines; anything beyond is hatching (2 passes per line)
+      for (const c of counts) {
+        expect(c).toBeGreaterThan(2)
+        expect((c - 2) % 2).toBe(0)
+      }
+    })
+
+    it('square with outline = 4 outline lines (8 splines) plus hatching', () => {
+      const counts = splinesPerStroke(run({ ...SCRIBBLE, circle: false, squareOutline: true }))
+      expect(counts).toHaveLength(2)
+      for (const c of counts) expect(c).toBeGreaterThan(8)
+    })
+
+    describe('outline toggles', () => {
+      const drawn = (settings) => {
+        outlines.length = 0
+        fillAngles.length = 0
+        run(settings)
+        return { outlines: [...outlines], fills: fillAngles.length }
+      }
+
+      it('defaults: circle outline on, square outline off, both still hatched', () => {
+        expect(drawn(SCRIBBLE)).toEqual({ outlines: ['ellipse', 'ellipse'], fills: 4 })
+      })
+
+      it('each toggle controls only its own shape', () => {
+        expect(drawn({ ...SCRIBBLE, squareOutline: true }).outlines).toEqual(['rect', 'ellipse', 'rect', 'ellipse'])
+        expect(drawn({ ...SCRIBBLE, circleOutline: false })).toEqual({ outlines: [], fills: 4 })
+      })
+
+      it('square outline off draws only hatching (2 splines per line)', () => {
+        for (const c of splinesPerStroke(run({ ...SCRIBBLE, circle: false }))) {
+          expect(c).toBeGreaterThan(0)
+          expect(c % 2).toBe(0)
+        }
+      })
+
+      it('scribble: false ignores both toggles', () => {
+        const plain = makeTarget()
+        renderDots(plain, makeSource(8, 4), { ...SETTINGS, square: true })
+        const keyed = makeTarget()
+        renderDots(keyed, makeSource(8, 4), { ...SETTINGS, square: true, squareOutline: true, circleOutline: false })
+        expect(keyed.calls).toEqual(plain.calls)
+      })
+    })
+
+    it('seams makes no difference', () => {
+      expect(run({ ...SCRIBBLE, seams: true }).calls).toEqual(run({ ...SCRIBBLE, seams: false }).calls)
+    })
+
+    it('same seed gives identical calls, a different seed different ones', () => {
+      expect(run({ ...SCRIBBLE, seed: 5 }).calls).toEqual(run({ ...SCRIBBLE, seed: 5 }).calls)
+      expect(run({ ...SCRIBBLE, seed: 5 }).calls).not.toEqual(run({ ...SCRIBBLE, seed: 6 }).calls)
+    })
+
+    it('throws when EXCLUDE is missing and scribble is on', () => {
+      const target = makeTarget()
+      expect(() => renderDots(target, makeSource(8, 4), SCRIBBLE)).toThrow(/EXCLUDE/)
+      expect(() => renderDots(target, makeSource(8, 4), SCRIBBLE, {})).toThrow(/EXCLUDE/)
+    })
+
+    it('scales weight and hatch gap with outputWidth', () => {
+      const at = (outputWidth) => run({ ...SCRIBBLE, circle: false, outputWidth })
+      const small = at(2000)
+      const large = at(4000)
+      expect(named(small, 'strokeWeight')).toEqual([['strokeWeight', 2]])
+      expect(named(large, 'strokeWeight')).toEqual([['strokeWeight', 4]])
+      // Gap scales with size, so the hatch count per square is the same at both sizes.
+      expect(splinesPerStroke(large)).toEqual(splinesPerStroke(small))
+    })
+
+    it('settings drive weight and hatch density', () => {
+      expect(named(run({ ...SCRIBBLE, scribbleWeight: 3 }), 'strokeWeight')).toEqual([['strokeWeight', 3]])
+      const sparse = splinesPerStroke(run({ ...SCRIBBLE, circle: false, hachureGap: 20 }))
+      const dense = splinesPerStroke(run({ ...SCRIBBLE, circle: false, hachureGap: 2 }))
+      expect(dense[0]).toBeGreaterThan(sparse[0])
+    })
+
+    describe('hatch angle variation', () => {
+      // 8 x 4 identical cells (solid source), so any angle difference comes from the field.
+      const GRID = { ...SCRIBBLE, cellsAcross: 8, outputWidth: 400 }
+      const angles = (settings) => {
+        fillAngles.length = 0
+        const grid = renderDots(makeTarget(), makeSource(16, 8), settings, CONSTANTS)
+        return { all: [...fillAngles], grid }
+      }
+      // With square + circle on, the log alternates square, circle per cell.
+      const split = (all) => ({
+        squares: all.filter((_, i) => i % 2 === 0),
+        circles: all.filter((_, i) => i % 2 === 1)
+      })
+
+      it('angleJitter 0 gives every shape hachureAngle (current render unchanged)', () => {
+        const { all } = angles({ ...GRID, angleJitter: 0, angleScale: 0.9 })
+        expect(all).toHaveLength(64)
+        expect(all.every(a => a === 135)).toBe(true)
+        expect(angles(GRID).all).toEqual(all)
+      })
+
+      it('angleJitter > 0 varies angles within hachureAngle +- angleJitter', () => {
+        const { all } = angles({ ...GRID, angleJitter: 30, angleScale: 0.5 })
+        expect(new Set(all).size).toBeGreaterThan(1)
+        for (const a of all) {
+          expect(a).toBeGreaterThanOrEqual(105)
+          expect(a).toBeLessThanOrEqual(165)
+        }
+      })
+
+      it('same seed gives the same angles, a different seed different ones', () => {
+        const at = (seed) => angles({ ...GRID, angleJitter: 30, angleScale: 0.5, seed }).all
+        expect(at(3)).toEqual(at(3))
+        expect(at(3)).not.toEqual(at(4))
+      })
+
+      it('angle field is decorrelated from the percentile-jitter field', () => {
+        const seed = 11
+        const scale = 0.5
+        const { all, grid } = angles({ ...GRID, square: true, circle: false, angleJitter: 1, angleScale: scale, seed })
+        const angleField = all.map(a => a - 135)
+        const pctField = grid.cells.map(c => valueNoise2D(c.col * scale, c.row * scale, seed))
+        expect(angleField.map(Math.sign)).not.toEqual(pctField.map(Math.sign))
+      })
+
+      it('square and circle in a cell share the jittered angle when circleAngleOffset is 0', () => {
+        const { squares, circles } = split(angles({ ...GRID, angleJitter: 30, angleScale: 0.5 }).all)
+        expect(circles).toEqual(squares)
+      })
+
+      it('circleAngleOffset adds to the circle angle only', () => {
+        const { squares, circles } = split(angles({ ...GRID, angleJitter: 30, angleScale: 0.5, circleAngleOffset: 40 }).all)
+        circles.forEach((c, i) => expect(c).toBeCloseTo(squares[i] + 40, 10))
+      })
+
+      it('circleAngleOffset with angleJitter 0: squares at hachureAngle, circles offset', () => {
+        const { squares, circles } = split(angles({ ...GRID, circleAngleOffset: 30 }).all)
+        expect(squares.every(a => a === 135)).toBe(true)
+        expect(circles.every(a => a === 165)).toBe(true)
+      })
+
+      it('swap moves colours, not angles: the circle shape keeps the offset', () => {
+        const settings = { ...GRID, circleAngleOffset: 30, circleColour: 'invert' }
+        expect(angles({ ...settings, swap: true }).all).toEqual(angles(settings).all)
+      })
+
+      it('wrap-triggering angles pass through raw', () => {
+        const low = angles({ ...GRID, square: true, circle: false, hachureAngle: 0, angleJitter: 45, angleScale: 0.5 }).all
+        expect(low.some(a => a < 0)).toBe(true)
+        const high = split(angles({ ...GRID, hachureAngle: 135, circleAngleOffset: 90 }).all)
+        expect(high.circles.every(a => a === 225)).toBe(true)
+      })
+
+      it('scribble: false ignores all three keys', () => {
+        const plain = makeTarget()
+        renderDots(plain, makeSource(16, 8), { ...GRID, scribble: false })
+        const keyed = makeTarget()
+        renderDots(keyed, makeSource(16, 8), { ...GRID, scribble: false, angleJitter: 45, angleScale: 0.9, circleAngleOffset: 90 })
+        expect(keyed.calls).toEqual(plain.calls)
+      })
+    })
+
+    describe('colours reach stroke', () => {
+      // Same fixture as per-shape colours: light grey centre, dark (10,20,30) pixel at (1,1).
+      const makeTwoTone = () => {
+        const source = makeSource(4, 4, [200, 200, 200])
+        source.pixels.set([10, 20, 30], (1 * 4 + 1) * 4)
+        return source
+      }
+      const ONE = { ...SCRIBBLE, cellsAcross: 1, mode: 'centre', circleMode: 'darkest', circleColour: 'invert' }
+      const strokes = (settings) => named(run(settings, makeTwoTone()), 'stroke').map(([, ...rgb]) => rgb)
+
+      it('square in mode colour, circle in transformed circle colour', () => {
+        expect(strokes(ONE)).toEqual([[200, 200, 200], [245, 235, 225]])
+      })
+
+      it('swap exchanges them', () => {
+        expect(strokes({ ...ONE, swap: true })).toEqual([[245, 235, 225], [200, 200, 200]])
+      })
+
+      it('fixed circle colour uses ink', () => {
+        expect(strokes({ ...ONE, circleColour: 'fixed', ink: '#ff0080' })[1]).toEqual([255, 0, 128])
+      })
+
+      it('ring samples corners for the square', () => {
+        const ringed = strokes({ ...ONE, ring: true, mode: 'darkest' })
+        expect(ringed[0]).toEqual([200, 200, 200]) // corners are all grey; the dark pixel is in the disc
+        expect(ringed[1]).toEqual([245, 235, 225])
+      })
     })
   })
 })

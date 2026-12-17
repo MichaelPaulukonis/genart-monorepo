@@ -41,6 +41,18 @@ const CONFIG = {
   swap: false,
   ring: false,
   seams: false,
+  // Scribble (z): hand-drawn outline + hachure. Gap/weight are px at 2000 wide, scaled to outputWidth.
+  scribble: false,
+  roughness: 1,
+  hachureGap: 3.5,
+  hachureAngle: 135,
+  // Per-cell hatch angle: swings up to angleJitter deg by noise of frequency angleScale.
+  angleJitter: 0,
+  angleScale: 0.15,
+  circleAngleOffset: 0, // added to the circle's angle only; 90 = crosshatch vs the square
+  squareOutline: false, // wobbly outline around the hatch; square looks better without
+  circleOutline: true,
+  scribbleWeight: 2,
   background: '#000'
 }
 
@@ -70,7 +82,8 @@ const sketch = (p) => {
   // Re-render the dots into the buffer. Call after any image or settings change - never per frame.
   const rerender = () => {
     if (!state.image) return
-    renderDots(state.buffer, state.image, state.settings)
+    // p.EXCLUDE is a Symbol the scribble splines need; p5.Graphics doesn't reliably expose it.
+    renderDots(state.buffer, state.image, state.settings, { EXCLUDE: p.EXCLUDE })
     fitDisplay()
     p.redraw()
   }
@@ -116,6 +129,20 @@ const sketch = (p) => {
     circle.addBinding(s, 'ink')
     circle.addBinding(s, 'swap')
     circle.addBinding(s, 'ring', { label: 'core vs ring' })
+
+    // Hand-drawn look: wobbly outline + parallel hatch lines in the shape's colour. seams is ignored.
+    // Gap and weight are px at 2000 wide and scale with output width; seed also rerolls the wobble.
+    const scribble = pane.addFolder({ title: 'scribble' })
+    scribble.addBinding(s, 'scribble')
+    scribble.addBinding(s, 'roughness', { min: 0, max: 5, step: 0.1 })
+    scribble.addBinding(s, 'hachureGap', { label: 'hatch gap px', min: 1, max: 20, step: 0.5 })
+    scribble.addBinding(s, 'hachureAngle', { label: 'hatch angle', min: 0, max: 180, step: 1 })
+    scribble.addBinding(s, 'angleJitter', { label: 'angle jitter', min: 0, max: 90, step: 1 })
+    scribble.addBinding(s, 'angleScale', { label: 'angle scale', min: 0.01, max: 1, step: 0.01 })
+    scribble.addBinding(s, 'circleAngleOffset', { label: 'circle angle +', min: 0, max: 180, step: 1 })
+    scribble.addBinding(s, 'squareOutline', { label: 'square outline' })
+    scribble.addBinding(s, 'circleOutline', { label: 'circle outline' })
+    scribble.addBinding(s, 'scribbleWeight', { label: 'weight px', min: 0.5, max: 8, step: 0.5 })
 
     // One read-only row per key; label = key, value = what it does.
     const help = pane.addFolder({ title: 'help', expanded: false })
