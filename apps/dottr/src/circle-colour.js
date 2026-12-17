@@ -11,7 +11,7 @@ const BLACK = [0, 0, 0]
 
 // Integer weights / 1000: the float form (0.299 * r + ...) gives 127.999... for
 // [128,128,128], which would put exact mid-grey on the wrong side of the threshold.
-const luma = ([r, g, b]) => (299 * r + 587 * g + 114 * b) / 1000
+export const luma = ([r, g, b]) => (299 * r + 587 * g + 114 * b) / 1000
 
 const mix = (rgb, target, t) => rgb.map((c, i) => c + (target[i] - c) * t)
 

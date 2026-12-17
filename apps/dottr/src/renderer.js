@@ -4,7 +4,7 @@
 
 import { computeGrid, outputSize } from './grid.js'
 import { sampleCell } from './sampler.js'
-import { transformColour } from './circle-colour.js'
+import { luma, transformColour } from './circle-colour.js'
 import { valueNoise2D } from './noise.js'
 import { createScribble } from './scribble.js'
 import { mulberry32 } from './rng.js'
@@ -68,6 +68,7 @@ export function renderDots (target, source, settings, constants = {}) {
   const { scribble = false, roughness = 1, hachureGap = 3.5, hachureAngle = 135, scribbleWeight = 2 } = settings
   const { angleJitter = 0, angleScale = 0.15, circleAngleOffset = 0 } = settings
   const { squareOutline = false, circleOutline = true } = settings
+  const { toneRange = 1, toneInvert = false } = settings
   // Fail fast: without EXCLUDE the splines would silently draw wrong.
   if (scribble && constants.EXCLUDE === undefined) {
     throw new Error('renderDots: constants.EXCLUDE (p.EXCLUDE) is required when scribble is on')
@@ -98,6 +99,15 @@ export function renderDots (target, source, settings, constants = {}) {
   const k = width / REFERENCE_WIDTH
   const gap = hachureGap * k
   let scribbler = null
+  // Tone hatch: map the shape's luma to ink density (1 / gap), not to gap, so the range reads
+  // evenly. t 0 = tight (plain gap), t 1 = sparse (gap * toneRange). The !(> 1) guard keeps the
+  // default byte-identical and stops 0 / NaN from producing a NaN gap.
+  const toneGap = (rgb) => {
+    if (!(toneRange > 1)) return gap
+    const l = luma(rgb) / 255
+    const t = toneInvert ? 1 - l : l
+    return gap / (1 - t * (1 - 1 / toneRange))
+  }
 
   target.push()
   if (scribble) {
@@ -114,8 +124,9 @@ export function renderDots (target, source, settings, constants = {}) {
   const drawShape = (shape, rgb, x, y, angle) => {
     if (scribble) {
       target.stroke(...rgb)
-      if (shape === 'square') drawScribbleSquare(scribbler, x, y, dotSize, gap, angle, squareOutline)
-      else drawScribbleCircle(scribbler, x, y, dotSize, gap, angle, circleOutline)
+      const shapeGap = toneGap(rgb)
+      if (shape === 'square') drawScribbleSquare(scribbler, x, y, dotSize, shapeGap, angle, squareOutline)
+      else drawScribbleCircle(scribbler, x, y, dotSize, shapeGap, angle, circleOutline)
     } else {
       target.fill(...rgb)
       if (shape === 'circle') target.circle(x, y, dotSize)

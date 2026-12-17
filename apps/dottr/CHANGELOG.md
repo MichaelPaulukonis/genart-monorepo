@@ -2,11 +2,14 @@
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-17
+
 ### Added
 
 - **dottr:** scribble mode (`z`, or the scribble folder) draws every shape hand-drawn style: parallel hatch lines in its colour plus a wobbly outline, deterministic per seed. Folder sets roughness, hatch gap, hatch angle and line weight; sizes scale with output width so saves match the preview
 - **dottr:** scribble hatch-angle variation - `angle jitter` lets each cell's hatch angle drift on a noise field (`angle scale`: low = smooth flow, high = cell-to-cell chaos), `circle angle +` turns the circle's hatching against the square's (90 = crosshatch); `r` rerolls the angles
 - **dottr:** per-shape scribble outline toggles - `circle outline` on, `square outline` off by default (squares are hatch-only)
+- **dottr:** scribble tone hatch - `tone range` shades by density: darkest shapes hatch at the gap, lightest up to that many times sparser (1 = off, default); `tone invert` flips it (light = tight) for dark backgrounds
 - Help dialog updated
 
 ## [2.4.0] - 2026-12-16

@@ -28,6 +28,8 @@ const DEFAULTS = {
   squareOutline: false,
   circleOutline: true,
   scribbleWeight: 2,
+  toneRange: 1,
+  toneInvert: false,
   background: '#000'
 }
 
@@ -127,13 +129,17 @@ describe('applyKey', () => {
     expect(s.scribble).toBe(true)
     expect(applyKey('Z', s, DEFAULTS)).toBe('changed')
     expect(s.scribble).toBe(false)
+    expect(s.toneRange).toBe(1)
+    expect(s.toneInvert).toBe(false)
   })
 
   it('d resets scribble and its settings', () => {
-    const s = { ...DEFAULTS, scribble: true, roughness: 3, hachureGap: 10, hachureAngle: 45, scribbleWeight: 6 }
+    const s = { ...DEFAULTS, scribble: true, roughness: 3, hachureGap: 10, hachureAngle: 45, scribbleWeight: 6, toneRange: 6, toneInvert: true }
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toEqual(DEFAULTS)
     expect(s.scribble).toBe(false)
+    expect(s.toneRange).toBe(1)
+    expect(s.toneInvert).toBe(false)
   })
 
   it('d resets every setting to defaults in place', () => {

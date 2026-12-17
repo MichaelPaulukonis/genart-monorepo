@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { CIRCLE_COLOURS, transformColour } from './circle-colour.js'
+import { CIRCLE_COLOURS, luma, transformColour } from './circle-colour.js'
 
 const close = (actual, expected) => {
   expect(actual).toHaveLength(3)
@@ -9,6 +9,17 @@ const close = (actual, expected) => {
 describe('CIRCLE_COLOURS', () => {
   it('lists the transforms in UI order', () => {
     expect(CIRCLE_COLOURS).toEqual(['same', 'invert', 'complement', 'lighten', 'darken', 'contrast', 'fixed'])
+  })
+})
+
+describe('luma', () => {
+  it('is integer-weight Rec. 601 on 0-255', () => {
+    expect(luma([0, 0, 0])).toBe(0)
+    expect(luma([255, 255, 255])).toBe(255)
+    expect(luma([128, 128, 128])).toBe(128)
+    expect(luma([255, 0, 0])).toBeCloseTo(76.245, 10)
+    expect(luma([0, 255, 0])).toBeCloseTo(149.685, 10)
+    expect(luma([0, 0, 255])).toBeCloseTo(29.07, 10)
   })
 })
 

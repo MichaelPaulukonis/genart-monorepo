@@ -11,14 +11,15 @@ vi.mock('./sampler.js', async (importOriginal) => {
 
 // Pass-through wrapper: records the angle of every scribbleFilling call (the emitted spline
 // geometry can't recover it). Tests clear the log before each render they inspect.
-// Also records which outlines were drawn.
-const { fillAngles, outlines } = vi.hoisted(() => ({ fillAngles: [], outlines: [] }))
+// Also records the gap of each fill and which outlines were drawn.
+const { fillAngles, fillGaps, outlines } = vi.hoisted(() => ({ fillAngles: [], fillGaps: [], outlines: [] }))
 vi.mock('./scribble.js', async (importOriginal) => {
   const actual = await importOriginal()
   const createScribble = (...args) => {
     const s = actual.createScribble(...args)
     const scribbleFilling = (xs, ys, gap, angle) => {
       fillAngles.push(angle)
+      fillGaps.push(gap)
       return s.scribbleFilling(xs, ys, gap, angle)
     }
     const scribbleRect = (...a) => { outlines.push('rect'); return s.scribbleRect(...a) }
@@ -628,6 +629,83 @@ describe('renderDots', () => {
         renderDots(plain, makeSource(16, 8), { ...GRID, scribble: false })
         const keyed = makeTarget()
         renderDots(keyed, makeSource(16, 8), { ...GRID, scribble: false, angleJitter: 45, angleScale: 0.9, circleAngleOffset: 90 })
+        expect(keyed.calls).toEqual(plain.calls)
+      })
+    })
+
+    describe('tone hatch', () => {
+      // One cell, square + circle, outputWidth 2000 (k = 1), so the plain gap is hachureGap = 3.5.
+      const ONE = { ...SCRIBBLE, cellsAcross: 1 }
+      const GAP = 3.5
+      const gaps = (settings, rgb = [10, 20, 30], width = 4) => {
+        fillGaps.length = 0
+        renderDots(makeTarget(), makeSource(width, width, rgb), settings, CONSTANTS)
+        return [...fillGaps]
+      }
+      // Gap for a shape of luma l (0-255) at toneRange r, uninverted.
+      const expected = (l, r) => GAP / (1 - (l / 255) * (1 - 1 / r))
+
+      it('toneRange 1 (or omitted) gives every fill the plain gap', () => {
+        for (const rgb of [[0, 0, 0], [255, 255, 255], [10, 20, 30]]) {
+          expect(gaps({ ...ONE, toneRange: 1 }, rgb)).toEqual([GAP, GAP])
+          expect(gaps({ ...ONE, toneRange: 1, toneInvert: true }, rgb)).toEqual([GAP, GAP])
+          expect(gaps(ONE, rgb)).toEqual([GAP, GAP])
+        }
+      })
+
+      it('bad toneRange values (<= 1, NaN) fall back to the plain gap', () => {
+        for (const toneRange of [0, 0.5, -3, NaN, undefined]) {
+          expect(gaps({ ...ONE, toneRange }, [255, 255, 255])).toEqual([GAP, GAP])
+        }
+      })
+
+      it('toneRange 4: black at the plain gap, white at 4x, mid-grey by density', () => {
+        expect(gaps({ ...ONE, toneRange: 4 }, [0, 0, 0])).toEqual([GAP, GAP])
+        gaps({ ...ONE, toneRange: 4 }, [255, 255, 255]).forEach(g => expect(g).toBeCloseTo(4 * GAP, 10))
+        // luma 51 -> t 0.2 -> density 1 - 0.2 * 0.75 = 0.85
+        gaps({ ...ONE, toneRange: 4 }, [51, 51, 51]).forEach(g => expect(g).toBeCloseTo(GAP / 0.85, 10))
+        gaps({ ...ONE, toneRange: 4 }, [128, 128, 128]).forEach(g => expect(g).toBeCloseTo(expected(128, 4), 10))
+      })
+
+      it('uses luma weights: pure green hatches sparser than pure blue', () => {
+        const [green] = gaps({ ...ONE, toneRange: 4 }, [0, 255, 0])
+        const [blue] = gaps({ ...ONE, toneRange: 4 }, [0, 0, 255])
+        expect(green).toBeCloseTo(expected(149.685, 4), 10)
+        expect(blue).toBeCloseTo(expected(29.07, 4), 10)
+        expect(green).toBeGreaterThan(blue)
+      })
+
+      it('toneInvert swaps black and white and mirrors mid-tones', () => {
+        const inv = { ...ONE, toneRange: 4, toneInvert: true }
+        gaps(inv, [0, 0, 0]).forEach(g => expect(g).toBeCloseTo(4 * GAP, 10))
+        expect(gaps(inv, [255, 255, 255])).toEqual([GAP, GAP])
+        // inverted luma 51 (t 0.8) behaves like uninverted luma 204
+        const mirrored = gaps({ ...ONE, toneRange: 4 }, [204, 204, 204])
+        gaps(inv, [51, 51, 51]).forEach((g, i) => expect(g).toBeCloseTo(mirrored[i], 10))
+      })
+
+      it('square and circle hatch by their own colours; swap moves the gaps with the colours', () => {
+        const settings = { ...ONE, toneRange: 4, circleColour: 'invert' }
+        const [sq, ci] = gaps(settings, [0, 0, 0])
+        expect(sq).toBe(GAP)
+        expect(ci).toBeCloseTo(4 * GAP, 10)
+        const [sq2, ci2] = gaps({ ...settings, swap: true }, [0, 0, 0])
+        expect(sq2).toBeCloseTo(4 * GAP, 10)
+        expect(ci2).toBe(GAP)
+      })
+
+      it('toned gap scales with outputWidth like the plain gap', () => {
+        const full = gaps({ ...ONE, toneRange: 4 }, [51, 51, 51])
+        const half = gaps({ ...ONE, toneRange: 4, outputWidth: 1000 }, [51, 51, 51])
+        half.forEach((g, i) => expect(g).toBeCloseTo(full[i] / 2, 10))
+        expect(full[0]).toBeGreaterThan(GAP)
+      })
+
+      it('scribble: false ignores both keys', () => {
+        const plain = makeTarget()
+        renderDots(plain, makeSource(8, 4), { ...SETTINGS, square: true, outputWidth: 80 })
+        const keyed = makeTarget()
+        renderDots(keyed, makeSource(8, 4), { ...SETTINGS, square: true, outputWidth: 80, toneRange: 8, toneInvert: true }, CONSTANTS)
         expect(keyed.calls).toEqual(plain.calls)
       })
     })

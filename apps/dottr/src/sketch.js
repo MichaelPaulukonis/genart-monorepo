@@ -53,6 +53,9 @@ const CONFIG = {
   squareOutline: false, // wobbly outline around the hatch; square looks better without
   circleOutline: true,
   scribbleWeight: 2,
+  // Tone hatch: darkest shapes hatch at hachureGap, lightest at hachureGap * toneRange (1 = off).
+  toneRange: 1,
+  toneInvert: false, // light = tight, for dark backgrounds
   background: '#000'
 }
 
@@ -143,6 +146,8 @@ const sketch = (p) => {
     scribble.addBinding(s, 'squareOutline', { label: 'square outline' })
     scribble.addBinding(s, 'circleOutline', { label: 'circle outline' })
     scribble.addBinding(s, 'scribbleWeight', { label: 'weight px', min: 0.5, max: 8, step: 0.5 })
+    scribble.addBinding(s, 'toneRange', { label: 'tone range', min: 1, max: 10, step: 0.5 })
+    scribble.addBinding(s, 'toneInvert', { label: 'tone invert' })
 
     // One read-only row per key; label = key, value = what it does.
     const help = pane.addFolder({ title: 'help', expanded: false })
