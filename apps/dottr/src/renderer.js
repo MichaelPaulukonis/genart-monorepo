@@ -10,13 +10,30 @@ import { valueNoise2D } from './noise.js'
 // p5's CENTER constant; a plain string so this module needs no p5 instance.
 const CENTER = 'center'
 
+// Fractional edges are anti-aliased: two neighbours each half-cover the shared pixel, and the
+// background still shows through ((1-a)(1-b) > 0) as a faint grid line. Rounding each edge (not the
+// centre or size) makes neighbours share an exact pixel boundary; size may vary by 1px per cell.
+function drawSnappedSquare (target, x, y, size) {
+  const half = size / 2
+  const left = Math.round(x - half)
+  const right = Math.round(x + half)
+  const top = Math.round(y - half)
+  const bottom = Math.round(y + half)
+  const w = Math.max(1, right - left)
+  const h = Math.max(1, bottom - top)
+  const cx = left + w / 2
+  const cy = top + h / 2
+  if (w === h) target.square(cx, cy, w)
+  else target.rect(cx, cy, w, h)
+}
+
 export function renderDots (target, source, settings) {
   if (!target || !source) return null
 
   const { cellsAcross, inset, outset, margin, circle, square, mode, background, outputWidth } = settings
   // Defaults reproduce the single-colour render, so callers without these keys are unchanged.
   const { circleMode = 'match', circleColour = 'same', ink = '#ffffff', swap = false } = settings
-  const { percentile = 50, jitter = 0, jitterScale = 0.15, seed = 0, ring = false } = settings
+  const { percentile = 50, jitter = 0, jitterScale = 0.15, seed = 0, ring = false, seams = false } = settings
   // Resolve 'match' first: under ring the sameMode shortcut is off, and sampleCell
   // would treat 'match' as unknown and return the centre pixel.
   const circleSampleMode = circleMode === 'match' ? mode : circleMode
@@ -61,7 +78,11 @@ export function renderDots (target, source, settings) {
     // Square first so the circle sits on top.
     if (square) {
       target.fill(...(swap ? getCircle() : getSquare()))
-      target.square(x, y, dotSize)
+      if (seams) {
+        target.square(x, y, dotSize)
+      } else {
+        drawSnappedSquare(target, x, y, dotSize)
+      }
     }
     if (circle) {
       target.fill(...(swap ? getSquare() : getCircle()))

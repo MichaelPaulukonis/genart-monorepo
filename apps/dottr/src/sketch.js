@@ -40,6 +40,7 @@ const CONFIG = {
   ink: '#ffffff',
   swap: false,
   ring: false,
+  seams: false,
   background: '#000'
 }
 
@@ -87,6 +88,8 @@ const sketch = (p) => {
     const shapes = pane.addFolder({ title: 'shapes' })
     shapes.addBinding(s, 'circle')
     shapes.addBinding(s, 'square')
+    // seams: draw squares at raw fractional positions, so anti-aliasing leaves faint grid lines.
+    shapes.addBinding(s, 'seams')
 
     pane.addBinding(s, 'mode', { options: Object.fromEntries(MODES.map((m) => [m, m])) })
 

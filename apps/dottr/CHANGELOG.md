@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.0] - 2026-12-16
+
+### Fixed
+
+- **dottr:** faint grid lines between touching squares. Fractional square edges (from output-width scaling) were anti-aliased, letting the background bleed through shared edge pixels; square edges now snap to whole pixels
+
+### Added
+
+- **dottr:** `seams` toggle (`g`, or the checkbox in the shapes folder) brings the faint grid lines back as an effect; off by default. Help dialog and README updated
+
 ## [2.3.0] - 2026-12-16
 
 ### Added

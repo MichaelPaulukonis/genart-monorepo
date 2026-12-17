@@ -13,7 +13,7 @@ const makeTarget = (width = 1, height = 1) => {
   const calls = []
   const target = { width, height, calls }
   const record = (name) => (...args) => { calls.push([name, ...args]) }
-  for (const name of ['background', 'push', 'pop', 'noStroke', 'rectMode', 'fill', 'square', 'circle']) {
+  for (const name of ['background', 'push', 'pop', 'noStroke', 'rectMode', 'fill', 'square', 'rect', 'circle']) {
     target[name] = record(name)
   }
   target.resizeCanvas = (w, h) => {
@@ -105,6 +105,28 @@ describe('renderDots', () => {
     expect(named(tiny, 'circle')[0][3]).toBe(1)
   })
 
+  describe('seams', () => {
+    // 9px source, 3 cells, output 10px: scale 10/9, so raw square edges fall mid-pixel.
+    const run = (extra) => {
+      const target = makeTarget()
+      renderDots(target, makeSource(9, 3), { ...SETTINGS, cellsAcross: 3, square: true, circle: false, outputWidth: 10, ...extra })
+      return target.calls.filter(([n]) => n === 'square' || n === 'rect')
+    }
+    // [left, right] pixel edges of each drawn square/rect (rectMode CENTER).
+    const edges = (calls) => calls.map(([, x, , w]) => [x - w / 2, x + w / 2])
+
+    it('by default snaps square edges to whole pixels and shares them between neighbours', () => {
+      expect(edges(run({}))).toEqual([[0, 3], [3, 7], [7, 10]])
+    })
+
+    it('seams: true draws at raw fractional positions (anti-aliased edges show the background)', () => {
+      const calls = run({ seams: true })
+      expect(calls.every(([n]) => n === 'square')).toBe(true)
+      expect(calls[1][1]).toBeCloseTo(5)
+      expect(calls[1][3]).toBeCloseTo(10 / 3)
+    })
+  })
+
   describe('outputWidth scaling', () => {
     it('resizes the buffer to outputWidth, keeping aspect', () => {
       const target = makeTarget()
@@ -125,8 +147,9 @@ describe('renderDots', () => {
         const target = makeTarget()
         renderDots(target, makeSource(40, 20), { ...settings, outputWidth })
         return target.calls
-          .filter(([n]) => n === 'circle' || n === 'square')
-          .map(([n, x, y, d]) => [n, x / target.width, y / target.height, d / target.width])
+          .filter(([n]) => ['circle', 'square', 'rect'].includes(n))
+          // Edge snapping may turn a square into a rect 1px off square; same shape for this check.
+          .map(([n, x, y, d]) => [n === 'rect' ? 'square' : n, x / target.width, y / target.height, d / target.width])
       }
       const small = relative(500)
       const large = relative(4000)

@@ -17,6 +17,7 @@ const DEFAULTS = {
   circleColour: 'same',
   swap: false,
   ring: false,
+  seams: false,
   background: '#000'
 }
 
@@ -102,8 +103,16 @@ describe('applyKey', () => {
     expect(s.ring).toBe(false)
   })
 
+  it('g/G toggles seams on and back off', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('g', s, DEFAULTS)).toBe('changed')
+    expect(s.seams).toBe(true)
+    expect(applyKey('G', s, DEFAULTS)).toBe('changed')
+    expect(s.seams).toBe(false)
+  })
+
   it('d resets every setting to defaults in place', () => {
-    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, ring: true, background: '#fff' }
+    const s = { ...DEFAULTS, cellsAcross: 99, square: true, mode: 'percentile', percentile: 90, jitter: 20, jitterScale: 0.5, seed: 1234, circleColour: 'invert', swap: true, ring: true, seams: true, background: '#fff' }
     const ref = s
     expect(applyKey('d', s, DEFAULTS)).toBe('changed')
     expect(s).toBe(ref)

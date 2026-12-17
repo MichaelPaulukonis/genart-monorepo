@@ -18,6 +18,7 @@ export const KEY_HELP = [
   ['c', 'cycle circle colour'],
   ['x', 'swap square/circle colours'],
   ['o', 'toggle core vs ring'],
+  ['g', 'toggle seams (faint grid lines)'],
   ['d', 'reset to defaults'],
   ['i ? Esc', 'toggle this help']
 ]
@@ -57,6 +58,9 @@ export function applyKey (key, settings, defaults) {
       return 'changed'
     case 'o':
       settings.ring = !settings.ring
+      return 'changed'
+    case 'g':
+      settings.seams = !settings.seams
       return 'changed'
     case 'd':
       Object.assign(settings, defaults)

@@ -30,7 +30,7 @@ Tweakpane panel (top right):
 | outset px | Gap between cells, in source pixels. |
 | margin px | Border around the whole mosaic, in source pixels. |
 | output width px | Width of the saved image (500-6000, default 2000). |
-| shapes: circle / square | Which shape(s) to draw per cell. |
+| shapes: circle / square / seams | Which shape(s) to draw per cell. `seams` (off by default) draws squares at fractional positions, so anti-aliasing leaves faint background-coloured grid lines between touching squares (broken where circles cover them). Off, square edges snap to whole pixels and touch cleanly. |
 | mode | Sampling mode (see below). |
 | sampling: percentile / jitter / jitter scale / seed | Percentile mode settings (see below). |
 | background | Black or white. |
@@ -50,6 +50,7 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 | `c` | Cycle circle colour |
 | `x` | Swap square/circle colours |
 | `o` | Toggle core vs ring |
+| `g` | Toggle seams (faint grid lines between squares) |
 | `d` | Reset all settings to defaults |
 | `i` `?` `Esc` | Toggle help |
 
