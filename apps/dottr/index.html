@@ -9,7 +9,8 @@
       html, body { margin: 0; padding: 0; overflow: hidden; background: #222; }
       /* Centre the fitted display canvas; Tweakpane and error toasts are position: fixed so unaffected. */
       body { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; }
-      canvas { display: block; }
+      /* touch-action: none so touch/pen pan drags aren't cancelled by browser scrolling. */
+      canvas { display: block; touch-action: none; }
     </style>
   </head>
   <body>
@@ -22,7 +23,8 @@
       <p>
         The image is cut into a square grid; each cell is sampled for one colour and drawn as a
         circle and/or square of that colour. Drop an image anywhere on the page to replace the
-        current one. Settings in the panel re-render live.
+        current one. Settings in the panel re-render live. Scroll or pinch over the image to zoom
+        in on the dots; once zoomed in, drag to pan.
       </p>
       <ul>
         <li>

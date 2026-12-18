@@ -51,8 +51,14 @@ Keys (ignored while typing in a pane field, and when Cmd/Ctrl/Alt is held so bro
 | `x` | Swap square/circle colours |
 | `o` | Toggle core vs ring |
 | `g` | Toggle seams (faint grid lines between squares) |
+| `z` | Toggle scribble (hand-drawn) |
 | `d` | Reset all settings to defaults |
+| `=` `+` `-` | Zoom in / out |
+| `0` | Actual size (1:1) |
+| `9` | Fit whole image |
 | `i` `?` `Esc` | Toggle help |
+
+Mouse: scroll (or trackpad pinch) over the image to zoom around the pointer; drag to pan when zoomed in.
 
 ## Sampling modes
 

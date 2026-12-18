@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-18
+
+### Added
+
+- **dottr:** zoom and pan the preview - mouse wheel or trackpad pinch zooms at the cursor, drag pans when zoomed in; `0` actual size (1:1), `9` fit whole image, `=` `+` `-` step zoom. Pixels render crisp at 1 device px per buffer px and above. View survives setting changes and window resize, resets on a new image or output-width change. Saves unaffected
+- Help dialog and README updated
+
 ## [2.5.0] - 2026-12-17
 
 ### Added

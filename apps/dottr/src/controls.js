@@ -20,6 +20,9 @@ export const KEY_HELP = [
   ['o', 'toggle core vs ring'],
   ['g', 'toggle seams (faint grid lines)'],
   ['z', 'toggle scribble (hand-drawn)'],
+  ['= + -', 'zoom in / out'],
+  ['0', 'actual size (1:1)'],
+  ['9', 'fit whole image'],
   ['d', 'reset to defaults'],
   ['i ? Esc', 'toggle this help']
 ]
@@ -27,7 +30,9 @@ export const KEY_HELP = [
 // Browser/OS shortcuts (Cmd+R, Ctrl+W, Alt+...) must reach the browser.
 export const hasModifier = (e) => Boolean(e.metaKey || e.ctrlKey || e.altKey)
 
-// Mutates `settings` for the given key. Returns 'save', 'help', 'changed', or null (key not ours).
+// Mutates `settings` for the given key. Returns 'save', 'help', 'changed', a zoom result
+// ('zoomIn', 'zoomOut', 'zoomActual', 'zoomFit'; view state lives in the sketch, settings untouched),
+// or null (key not ours).
 export function applyKey (key, settings, defaults) {
   switch (key.toLowerCase()) {
     case 'i':
@@ -66,6 +71,15 @@ export function applyKey (key, settings, defaults) {
     case 'z':
       settings.scribble = !settings.scribble
       return 'changed'
+    case '=':
+    case '+':
+      return 'zoomIn'
+    case '-':
+      return 'zoomOut'
+    case '0':
+      return 'zoomActual'
+    case '9':
+      return 'zoomFit'
     case 'd':
       Object.assign(settings, defaults)
       return 'changed'

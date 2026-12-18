@@ -159,6 +159,21 @@ describe('applyKey', () => {
     expect(s).toEqual(DEFAULTS)
   })
 
+  it('maps zoom keys to zoom results without touching settings', () => {
+    const s = { ...DEFAULTS }
+    expect(applyKey('0', s, DEFAULTS)).toBe('zoomActual')
+    expect(applyKey('9', s, DEFAULTS)).toBe('zoomFit')
+    expect(applyKey('=', s, DEFAULTS)).toBe('zoomIn')
+    expect(applyKey('+', s, DEFAULTS)).toBe('zoomIn')
+    expect(applyKey('-', s, DEFAULTS)).toBe('zoomOut')
+    expect(s).toEqual(DEFAULTS)
+  })
+
+  it('leaves existing key results unchanged', () => {
+    const results = { s: 'save', i: 'help', b: 'changed', 1: 'changed', 2: 'changed', z: 'changed', d: 'changed' }
+    for (const [k, r] of Object.entries(results)) expect(applyKey(k, { ...DEFAULTS }, DEFAULTS)).toBe(r)
+  })
+
   it('returns null for keys it does not own', () => {
     const s = { ...DEFAULTS }
     expect(applyKey('q', s, DEFAULTS)).toBe(null)
@@ -175,6 +190,12 @@ describe('KEY_HELP', () => {
   it('lists z for scribble and r as new seed', () => {
     expect(KEY_HELP.find(([k]) => k === 'z')).toBeTruthy()
     expect(KEY_HELP.find(([k]) => k === 'r')[1]).toBe('new seed')
+  })
+
+  it('lists the zoom keys', () => {
+    expect(KEY_HELP).toContainEqual(['= + -', 'zoom in / out'])
+    expect(KEY_HELP).toContainEqual(['0', 'actual size (1:1)'])
+    expect(KEY_HELP).toContainEqual(['9', 'fit whole image'])
   })
 
   it('lists only keys applyKey handles', () => {
@@ -195,6 +216,8 @@ describe('hasModifier', () => {
     expect(hasModifier({ altKey: true })).toBe(true)
     expect(hasModifier({ shiftKey: true })).toBe(false)
     expect(hasModifier({})).toBe(false)
+    // '+' needs Shift on US keyboards; Shift must not block zoom-in.
+    expect(hasModifier({ shiftKey: true, key: '+' })).toBe(false)
   })
 })
 

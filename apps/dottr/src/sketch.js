@@ -8,6 +8,10 @@ import { fitSize, DISPLAY_MARGIN } from './layout.js'
 import { applyKey, hasModifier, imageBaseName, debounce, MODES, BACKGROUNDS, KEY_HELP } from './controls.js'
 import { createInfoBox, renderKeyList } from './infobox.js'
 import { CIRCLE_COLOURS } from './circle-colour.js'
+import {
+  fitView, zoomLimits, clampView, sourceRect, zoomAt, zoomTo, panBy, wheelFactor, isCrisp,
+  KEY_ZOOM_STEP
+} from './viewport.js'
 
 // Relative URL so it resolves under any deploy base path.
 const DEFAULT_IMAGE = 'ciltone.jpeg'
@@ -68,7 +72,9 @@ const sketch = (p) => {
     image: null,
     buffer: null,
     settings: { ...CONFIG },
-    namer: namerFor(imageBaseName(DEFAULT_IMAGE))
+    namer: namerFor(imageBaseName(DEFAULT_IMAGE)),
+    view: null, // { zoom, cx, cy } - see viewport.js; set to fit once the buffer exists
+    drag: null // { id, x, y, view } while a pan drag is in progress
   }
   const infoBox = createInfoBox(document.getElementById('info-box'))
   renderKeyList(document.getElementById('info-keys'), KEY_HELP)
@@ -82,12 +88,109 @@ const sketch = (p) => {
     if (width !== p.width || height !== p.height) p.resizeCanvas(width, height, true)
   }
 
+  // --- Zoom/pan view (plan 13). Canvas in CSS px, buffer in buffer px.
+  const dims = () => ({
+    canvasW: p.width,
+    canvasH: p.height,
+    bufferW: state.buffer.width,
+    bufferH: state.buffer.height
+  })
+  const isZoomed = () => state.view.zoom > 1 + 1e-6
+  const resetView = () => { state.view = fitView(dims()) }
+  const clampCurrentView = () => {
+    const d = dims()
+    state.view = clampView(state.view, d, zoomLimits(d))
+  }
+
+  const updateCursor = () => {
+    p.canvas.style.cursor = state.drag ? 'grabbing' : isZoomed() ? 'grab' : ''
+  }
+
+  // Called before anything else changes the view, so a stale drag start never snaps it back.
+  const endDrag = () => {
+    if (state.drag && p.canvas.hasPointerCapture(state.drag.id)) {
+      p.canvas.releasePointerCapture(state.drag.id)
+    }
+    state.drag = null
+    updateCursor()
+  }
+
+  // Pointer position in canvas CSS px. Not offsetLeft - wrong under the flex-centred body.
+  const canvasPoint = (e) => {
+    const r = p.canvas.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+
+  const onWheel = (e) => {
+    if (!state.image || e.metaKey || e.altKey) return // leave to the browser
+    e.preventDefault()
+    endDrag()
+    const factor = wheelFactor(e.deltaY, e.deltaMode, e.ctrlKey)
+    if (factor === 1) return
+    const { x, y } = canvasPoint(e)
+    const d = dims()
+    state.view = zoomAt(state.view, factor, x, y, d, zoomLimits(d))
+    p.redraw()
+  }
+
+  const onPointerDown = (e) => {
+    if (!state.image || e.button !== 0 || !isZoomed() || state.drag) return
+    const { x, y } = canvasPoint(e)
+    state.drag = { id: e.pointerId, x, y, view: state.view }
+    p.canvas.setPointerCapture(e.pointerId)
+    updateCursor()
+  }
+
+  const onPointerMove = (e) => {
+    if (!state.drag || e.pointerId !== state.drag.id) return
+    const { x, y } = canvasPoint(e)
+    const d = dims()
+    state.view = panBy(state.drag.view, x - state.drag.x, y - state.drag.y, d, zoomLimits(d))
+    p.redraw()
+  }
+
+  const onPointerEnd = (e) => {
+    if (state.drag && e.pointerId === state.drag.id) endDrag()
+  }
+
+  const installViewControls = () => {
+    const c = p.canvas
+    c.addEventListener('wheel', onWheel, { passive: false })
+    c.addEventListener('pointerdown', onPointerDown)
+    c.addEventListener('pointermove', onPointerMove)
+    c.addEventListener('pointerup', onPointerEnd)
+    c.addEventListener('pointercancel', onPointerEnd)
+    c.addEventListener('lostpointercapture', onPointerEnd)
+  }
+
+  // Zoom keys: view only - no settings change, no rerender.
+  const applyZoomKey = (result) => {
+    if (!state.image) return
+    endDrag()
+    const d = dims()
+    const limits = zoomLimits(d)
+    if (result === 'zoomIn') state.view = zoomTo(state.view, state.view.zoom * KEY_ZOOM_STEP, d, limits)
+    else if (result === 'zoomOut') state.view = zoomTo(state.view, state.view.zoom / KEY_ZOOM_STEP, d, limits)
+    else if (result === 'zoomActual') state.view = zoomTo(state.view, limits.actual, d, limits)
+    else if (result === 'zoomFit') state.view = fitView(d)
+    p.redraw()
+  }
+  const ZOOM_RESULTS = ['zoomIn', 'zoomOut', 'zoomActual', 'zoomFit']
+
   // Re-render the dots into the buffer. Call after any image or settings change - never per frame.
+  // The view survives unless the buffer size changes (then back to fit).
   const rerender = () => {
     if (!state.image) return
+    const { width: oldW, height: oldH } = state.buffer
     // p.EXCLUDE is a Symbol the scribble splines need; p5.Graphics doesn't reliably expose it.
     renderDots(state.buffer, state.image, state.settings, { EXCLUDE: p.EXCLUDE })
+    const sizeChanged = state.buffer.width !== oldW || state.buffer.height !== oldH
     fitDisplay()
+    if (sizeChanged) {
+      endDrag()
+      resetView()
+    }
+    clampCurrentView()
     p.redraw()
   }
   const scheduleRerender = debounce(rerender, RERENDER_DEBOUNCE_MS)
@@ -174,6 +277,7 @@ const sketch = (p) => {
     const result = applyKey(e.key, state.settings, CONFIG)
     if (result === 'save') save()
     else if (result === 'help') infoBox.toggle()
+    else if (ZOOM_RESULTS.includes(result)) applyZoomKey(result)
     else if (result === 'changed') {
       state.pane.refresh()
       scheduleRerender()
@@ -191,6 +295,9 @@ const sketch = (p) => {
       // p5 2.x: loadImage returns a promise (no callback form needed)
       state.image = await p.loadImage(url)
       state.namer = namerFor(imageBaseName(file.name))
+      // New image always starts at fit, even at the same size (rerender only resets on a size change).
+      endDrag()
+      resetView()
       rerender()
     } catch (err) {
       console.error('dottr: dropped image failed to load', err)
@@ -214,11 +321,13 @@ const sketch = (p) => {
     // Buffer at density 1: otherwise Retina doubles the backing store and saves come out 2x upscaled.
     state.buffer = p.createGraphics(1, 1)
     state.buffer.pixelDensity(1)
+    resetView()
     p.noLoop()
 
     state.pane = buildPane()
     window.addEventListener('keydown', onKeyDown)
     installDrop()
+    installViewControls()
 
     try {
       // p5 2.x: no preload; loadImage returns a promise
@@ -239,12 +348,21 @@ const sketch = (p) => {
       return
     }
     p.clear()
-    p.image(state.buffer, 0, 0, p.width, p.height)
+    const d = dims()
+    // Every draw: resizeCanvas resets context state. density = real backing store per CSS px.
+    p.drawingContext.imageSmoothingEnabled = !isCrisp(state.view, d, p.canvas.width / p.width)
+    updateCursor()
+    const { sx, sy, sw, sh } = sourceRect(state.view, d)
+    // Source rect is in buffer px only because the buffer is at pixelDensity(1).
+    p.image(state.buffer, 0, 0, p.width, p.height, sx, sy, sw, sh)
   }
 
   p.windowResized = () => {
-    if (state.image) fitDisplay()
-    else p.resizeCanvas(p.windowWidth, p.windowHeight, true)
+    if (state.image) {
+      endDrag()
+      fitDisplay()
+      clampCurrentView()
+    } else p.resizeCanvas(p.windowWidth, p.windowHeight, true)
     p.redraw()
   }
 
