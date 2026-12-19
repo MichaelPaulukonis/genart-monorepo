@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-19
+
+### Fixed
+
+- **dottr:** deployed build showed no canvas (2.6.0 regression). p5 2.4's Friendly Error System wrongly rejects a Graphics in the zoomed 9-argument `image()` and, in the minified build, crashed while formatting that warning. Friendly errors are now off in production builds
+
 ## [2.6.0] - 2026-12-18
 
 ### Added

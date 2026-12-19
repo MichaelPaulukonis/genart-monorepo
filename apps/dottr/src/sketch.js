@@ -370,4 +370,9 @@ const sketch = (p) => {
   p.dottr = { CONFIG, state, rerender }
 }
 
+// Production: no Friendly Error System. p5 2.4 FES wrongly rejects a Graphics in the 9-arg image()
+// and, in the minified build, then throws while formatting the warning (null stack frame),
+// killing draw. In dev it only logs the bogus warning. Also skips per-call validation cost.
+if (import.meta.env.PROD) p5.disableFriendlyErrors = true
+
 new p5(sketch) // eslint-disable-line no-new
