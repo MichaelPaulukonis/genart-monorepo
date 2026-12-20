@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **dottr:** help dialog decluttered - keys come first, grouped (shapes, colour, view, app) in columns; the longer explanations moved into collapsible sections (sampling modes, circle colour, scribble and tone, grid). The panel's help folder uses the same groups
+
 ## [2.6.1] - 2026-12-19
 
 ### Fixed

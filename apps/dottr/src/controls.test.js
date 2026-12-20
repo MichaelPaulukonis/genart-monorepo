@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { applyKey, hasModifier, imageBaseName, debounce, MODES, KEY_HELP } from './controls.js'
+import { applyKey, hasModifier, imageBaseName, debounce, MODES, KEY_HELP, allKeyHelp } from './controls.js'
 import { CIRCLE_COLOURS } from './circle-colour.js'
 
 const DEFAULTS = {
@@ -185,17 +185,23 @@ describe('applyKey', () => {
 describe('KEY_HELP', () => {
   // Keeps the help (dialog + Tweakpane) honest: every listed key does something, and every
   // single-character key applyKey owns is listed.
-  const listed = KEY_HELP.flatMap(([keys]) => keys.split(' ').map((k) => (k === 'Esc' ? 'Escape' : k)))
+  const flat = allKeyHelp(KEY_HELP)
+  const listed = flat.flatMap(([keys]) => keys.split(' ').map((k) => (k === 'Esc' ? 'Escape' : k)))
 
   it('lists z for scribble and r as new seed', () => {
-    expect(KEY_HELP.find(([k]) => k === 'z')).toBeTruthy()
-    expect(KEY_HELP.find(([k]) => k === 'r')[1]).toBe('new seed')
+    expect(flat.find(([k]) => k === 'z')).toBeTruthy()
+    expect(flat.find(([k]) => k === 'r')[1]).toBe('new seed')
   })
 
   it('lists the zoom keys', () => {
-    expect(KEY_HELP).toContainEqual(['= + -', 'zoom in / out'])
-    expect(KEY_HELP).toContainEqual(['0', 'actual size (1:1)'])
-    expect(KEY_HELP).toContainEqual(['9', 'fit whole image'])
+    expect(flat).toContainEqual(['= + -', 'zoom in / out'])
+    expect(flat).toContainEqual(['0', 'actual size (1:1)'])
+    expect(flat).toContainEqual(['9', 'fit whole image'])
+  })
+
+  it('groups keys as shapes, colour, view, app, each key listed once', () => {
+    expect(KEY_HELP.map((g) => g.group)).toEqual(['shapes', 'colour', 'view', 'app'])
+    expect(new Set(listed).size).toBe(listed.length)
   })
 
   it('lists only keys applyKey handles', () => {

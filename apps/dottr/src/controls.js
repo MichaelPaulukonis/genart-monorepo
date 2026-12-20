@@ -7,25 +7,49 @@ export const MODES = ['centre', 'brightest', 'average', 'darkest', 'percentile']
 export const BACKGROUNDS = { black: '#000', white: '#fff' }
 
 // Single source for the key list: shown in the Tweakpane help folder and the help dialog (#info-box).
-// Order is display order. A label with spaces lists several keys for one action.
+// Grouped for display; order is display order. A key label with spaces lists several keys for one action.
+// 'r' sits under app: it rerolls both percentile jitter (colour) and scribble wobble/angles (shapes).
 export const KEY_HELP = [
-  ['s', 'save PNG (full res)'],
-  ['b', 'toggle background'],
-  ['f', 'cycle sampling mode'],
-  ['r', 'new seed'],
-  ['1', 'toggle squares'],
-  ['2', 'toggle circles'],
-  ['c', 'cycle circle colour'],
-  ['x', 'swap square/circle colours'],
-  ['o', 'toggle core vs ring'],
-  ['g', 'toggle seams (faint grid lines)'],
-  ['z', 'toggle scribble (hand-drawn)'],
-  ['= + -', 'zoom in / out'],
-  ['0', 'actual size (1:1)'],
-  ['9', 'fit whole image'],
-  ['d', 'reset to defaults'],
-  ['i ? Esc', 'toggle this help']
+  {
+    group: 'shapes',
+    keys: [
+      ['1', 'squares'],
+      ['2', 'circles'],
+      ['z', 'scribble (hand-drawn)'],
+      ['g', 'seams (faint grid lines)']
+    ]
+  },
+  {
+    group: 'colour',
+    keys: [
+      ['f', 'cycle sampling mode'],
+      ['c', 'cycle circle colour'],
+      ['x', 'swap colours'],
+      ['o', 'core vs ring'],
+      ['b', 'background black/white']
+    ]
+  },
+  {
+    group: 'view',
+    keys: [
+      ['= + -', 'zoom in / out'],
+      ['0', 'actual size (1:1)'],
+      ['9', 'fit whole image']
+    ]
+  },
+  {
+    group: 'app',
+    keys: [
+      ['s', 'save PNG (full res)'],
+      ['r', 'new seed'],
+      ['d', 'reset to defaults'],
+      ['i ? Esc', 'toggle this help']
+    ]
+  }
 ]
+
+// Flat [keys, desc] pairs across all groups, in display order.
+export const allKeyHelp = (keyHelp) => keyHelp.flatMap((g) => g.keys)
 
 // Browser/OS shortcuts (Cmd+R, Ctrl+W, Alt+...) must reach the browser.
 export const hasModifier = (e) => Boolean(e.metaKey || e.ctrlKey || e.altKey)

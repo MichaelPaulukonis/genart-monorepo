@@ -50,22 +50,27 @@ describe('createInfoBox', () => {
 })
 
 describe('renderKeyList', () => {
-  it('renders one item per KEY_HELP entry, one <kbd> per key', () => {
-    const ul = document.createElement('ul')
-    renderKeyList(ul, KEY_HELP)
-    const items = [...ul.querySelectorAll('li')]
-    expect(items).toHaveLength(KEY_HELP.length)
-    items.forEach((li, i) => {
-      const [keys, desc] = KEY_HELP[i]
-      expect([...li.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(keys.split(' '))
-      expect(li.textContent.endsWith(`- ${desc}`)).toBe(true)
+  it('renders one headed group per KEY_HELP group, one item per key, one <kbd> per key', () => {
+    const div = document.createElement('div')
+    renderKeyList(div, KEY_HELP)
+    const groups = [...div.querySelectorAll('.key-group')]
+    expect(groups).toHaveLength(KEY_HELP.length)
+    groups.forEach((section, g) => {
+      expect(section.querySelector('h5').textContent).toBe(KEY_HELP[g].group)
+      const items = [...section.querySelectorAll('li')]
+      expect(items).toHaveLength(KEY_HELP[g].keys.length)
+      items.forEach((li, i) => {
+        const [keys, desc] = KEY_HELP[g].keys[i]
+        expect([...li.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(keys.split(' '))
+        expect(li.textContent.endsWith(`- ${desc}`)).toBe(true)
+      })
     })
   })
 
-  it('replaces existing items rather than appending', () => {
-    const ul = document.createElement('ul')
-    renderKeyList(ul, KEY_HELP)
-    renderKeyList(ul, KEY_HELP)
-    expect(ul.children).toHaveLength(KEY_HELP.length)
+  it('replaces existing groups rather than appending', () => {
+    const div = document.createElement('div')
+    renderKeyList(div, KEY_HELP)
+    renderKeyList(div, KEY_HELP)
+    expect(div.children).toHaveLength(KEY_HELP.length)
   })
 })

@@ -33,15 +33,25 @@
 .info-box h3 { font-weight: 400; color: #555; }
 .info-box p, .info-box h4 { margin: 0.5em 0; }
 .info-box ul { padding-left: 1.2em; margin: 0.4em 0; }
-.info-box ul.keys { columns: 2; column-gap: 2em; }
+/* Key groups flow into 3 columns; a group never splits across columns. */
+.info-box .key-groups { columns: 3; column-gap: 1.5em; margin: 0.6em 0; }
+.info-box .key-group { break-inside: avoid; margin-bottom: 0.6em; }
+.info-box .key-group h5 {
+  margin: 0 0 0.2em; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #e0218a;
+}
+.info-box .key-group ul { list-style: none; padding: 0; margin: 0; }
+.info-box .key-group li { margin: 0.15em 0; }
+.info-box details { margin: 0.3em 0; }
+.info-box summary { font-weight: 600; }
 .info-box kbd {
   font: 12px monospace; background: #eee; border: 1px solid #bbb;
   border-radius: 3px; padding: 0 4px;
 }
 
-/* Children are click-through so a press anywhere drags the box; links and the button stay live. */
+/* Children are click-through so a press anywhere drags the box; links, the button and the
+   <details> summaries stay live. */
 .info-box * { pointer-events: none; }
-.info-box a, .info-box button { pointer-events: auto; cursor: pointer; }
+.info-box a, .info-box button, .info-box summary { pointer-events: auto; cursor: pointer; }
 
 #close-info-box {
   position: absolute; bottom: 12px; right: 12px;

@@ -10,18 +10,27 @@ export const parseTranslate = (transform) => {
   return match[1] ? { x: parts[12], y: parts[13] } : { x: parts[4], y: parts[5] }
 }
 
-// Fills `list` (a <ul>) from controls.js KEY_HELP, so the dialog and the Tweakpane help folder
-// share one key list. A key label with spaces ('i ? Esc') becomes one <kbd> per key.
-export const renderKeyList = (list, keyHelp) => {
-  list.replaceChildren(...keyHelp.map(([keys, desc]) => {
-    const li = document.createElement('li')
-    for (const k of keys.split(' ')) {
-      const kbd = document.createElement('kbd')
-      kbd.textContent = k
-      li.append(kbd, ' ')
-    }
-    li.append(`- ${desc}`)
-    return li
+// Fills `container` from controls.js KEY_HELP (the same list the Tweakpane help folder uses):
+// one .key-group per group, each a heading plus a <ul> with one <kbd> per key.
+export const renderKeyList = (container, keyHelp) => {
+  container.replaceChildren(...keyHelp.map(({ group, keys }) => {
+    const section = document.createElement('div')
+    section.className = 'key-group'
+    const heading = document.createElement('h5')
+    heading.textContent = group
+    const list = document.createElement('ul')
+    list.append(...keys.map(([combo, desc]) => {
+      const li = document.createElement('li')
+      for (const k of combo.split(' ')) {
+        const kbd = document.createElement('kbd')
+        kbd.textContent = k
+        li.append(kbd, ' ')
+      }
+      li.append(`- ${desc}`)
+      return li
+    }))
+    section.append(heading, list)
+    return section
   }))
 }
 

@@ -252,10 +252,13 @@ const sketch = (p) => {
     scribble.addBinding(s, 'toneRange', { label: 'tone range', min: 1, max: 10, step: 0.5 })
     scribble.addBinding(s, 'toneInvert', { label: 'tone invert' })
 
-    // One read-only row per key; label = key, value = what it does.
+    // One sub-folder per key group, one read-only row per key; label = key, value = what it does.
     const help = pane.addFolder({ title: 'help', expanded: false })
-    for (const [key, desc] of KEY_HELP) {
-      help.addBinding({ v: desc }, 'v', { label: key, readonly: true, interval: 0 })
+    for (const { group, keys } of KEY_HELP) {
+      const folder = help.addFolder({ title: group })
+      for (const [key, desc] of keys) {
+        folder.addBinding({ v: desc }, 'v', { label: key, readonly: true, interval: 0 })
+      }
     }
     help.addBinding({ v: 'image anywhere' }, 'v', { label: 'drop', readonly: true, interval: 0 })
 
